@@ -36,12 +36,12 @@ const GEMS: Record<
     opalFire: number;
   }
 > = {
-  moonstone:  { body: [0.80, 0.85, 0.90], glow: [0.62, 0.83, 1.00], caustic: [0.95, 0.88, 0.78], eye: [0.03, 0.03, 0.04], clarity: 0.42, opalFire: 0.0 },
-  emerald:    { body: [0.22, 0.66, 0.44], glow: [0.46, 0.95, 0.64], caustic: [0.42, 0.92, 0.60], eye: [0.02, 0.04, 0.03], clarity: 0.50, opalFire: 0.0 },
-  rose:       { body: [0.84, 0.49, 0.47], glow: [1.00, 0.74, 0.70], caustic: [0.98, 0.68, 0.64], eye: [0.04, 0.02, 0.03], clarity: 0.44, opalFire: 0.0 },
-  aquamarine: { body: [0.24, 0.68, 0.82], glow: [0.56, 0.94, 1.00], caustic: [0.48, 0.92, 1.00], eye: [0.02, 0.04, 0.05], clarity: 0.72, opalFire: 0.0 },
-  amethyst:   { body: [0.48, 0.22, 0.64], glow: [0.82, 0.46, 1.00], caustic: [0.76, 0.42, 0.98], eye: [0.03, 0.02, 0.05], clarity: 0.68, opalFire: 0.0 },
-  opal:       { body: [0.08, 0.09, 0.13], glow: [0.34, 0.52, 0.96], caustic: [0.68, 0.56, 0.36], eye: [0.95, 0.91, 0.81], clarity: 0.58, opalFire: 1.0 },
+  moonstone:  { body: [0.58, 0.63, 0.70], glow: [0.46, 0.68, 0.96], caustic: [0.92, 0.84, 0.72], eye: [0.02, 0.02, 0.03], clarity: 0.34, opalFire: 0.0 },
+  emerald:    { body: [0.14, 0.44, 0.27], glow: [0.28, 0.76, 0.46], caustic: [0.26, 0.74, 0.44], eye: [0.02, 0.03, 0.02], clarity: 0.42, opalFire: 0.0 },
+  rose:       { body: [0.68, 0.33, 0.31], glow: [0.95, 0.58, 0.54], caustic: [0.92, 0.56, 0.52], eye: [0.03, 0.02, 0.02], clarity: 0.38, opalFire: 0.0 },
+  aquamarine: { body: [0.12, 0.42, 0.54], glow: [0.34, 0.78, 0.90], caustic: [0.30, 0.76, 0.88], eye: [0.02, 0.03, 0.04], clarity: 0.68, opalFire: 0.0 },
+  amethyst:   { body: [0.30, 0.11, 0.42], glow: [0.66, 0.30, 0.88], caustic: [0.64, 0.28, 0.86], eye: [0.02, 0.01, 0.03], clarity: 0.64, opalFire: 0.0 },
+  opal:       { body: [0.05, 0.06, 0.09], glow: [0.22, 0.38, 0.82], caustic: [0.58, 0.44, 0.26], eye: [0.92, 0.87, 0.76], clarity: 0.56, opalFire: 1.0 },
 };
 
 const STATES: Record<
@@ -98,6 +98,9 @@ const FS = `#version 300 es
   uniform float uWobble;
   uniform float uSpeed;
 
+  vec3 acesToneMap(vec3 x) {
+    return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
+  }
   float smin(float a, float b, float k) {
     float h = clamp(0.5 + 0.5 * (b - a) / k, 0.0, 1.0);
     return mix(b, a, h) - k * h * (1.0 - h);
@@ -197,7 +200,7 @@ const FS = `#version 300 es
     }
     vec3 ep = vec3(abs(q.x), q.y, q.z);
     float eyeMask = smoothstep(0.16, 0.40, length(ep - vec3(0.235, 0.56, 0.558)));
-    gem += (noise3(q * 2.1 + vec3(1.1, 0.4, 2.0)) - 0.5) * 0.011 * eyeMask;
+    gem += (noise3(q * 2.1 + vec3(1.1, 0.4, 2.0)) - 0.5) * 0.010 * eyeMask;
     return gem;
   }
 
@@ -213,10 +216,10 @@ const FS = `#version 300 es
     vec2 res = vec2(gem, 1.0);
     float eyeDist;
     if (em > 1.5) {
-      vec3 sp = ep - vec3(0.235, 0.555, 0.575); sp.y = -sp.y;
-      eyeDist = sdArc3D(sp, 0.088, 1.12, 0.023);
+      vec3 sp = ep - vec3(0.235, 0.555, 0.585); sp.y = -sp.y;
+      eyeDist = sdArc3D(sp, 0.092, 1.15, 0.025);
     } else if (em > 0.5) {
-      eyeDist = sdArc3D(ep - vec3(0.235, 0.505, 0.575), 0.088, 1.12, 0.023);
+      eyeDist = sdArc3D(ep - vec3(0.235, 0.505, 0.585), 0.092, 1.15, 0.025);
     } else {
       eyeDist = sdEllipsoid(ep - eyeCenter, vec3(0.076, 0.095 * uBlink, 0.070));
     }
@@ -259,7 +262,7 @@ const FS = `#version 300 es
   float calcAO(vec3 pos, vec3 nor) {
     float occ = 0.0, sca = 1.0;
     for (int i = 0; i < 4; i++) { float h = 0.025 + 0.08 * float(i) / 3.0; occ += (h - mapScene(pos + h * nor).x) * sca; sca *= 0.85; }
-    return clamp(1.0 - 1.9 * occ, 0.35, 1.0);
+    return clamp(1.0 - 1.8 * occ, 0.38, 1.0);
   }
 
   void main() {
@@ -276,69 +279,61 @@ const FS = `#version 300 es
       t += res.x * 0.88;
     }
 
-    float planeT = (-0.58 - ro.y) / rd.y;
-    vec3 groundCol = vec3(0.0);
-    float groundAlpha = 0.0;
-    if (planeT > 0.0 && rd.y < -0.001) {
-      vec3 gp = ro + rd * planeT;
-      bool hasFrontProp = (uPropMode > 0.5 && uPropMode < 4.5);
-      float ls = 1.0 - clamp(uLiftY * 0.72, 0.0, 0.45);
-      float d = length((gp.xz - vec2(0.0, hasFrontProp ? 0.18 : 0.02)) * vec2(0.92, 1.12));
-      float rBase = ((hasFrontProp ? 1.06 : 0.88) * ls) / pow(max(uSquash, 0.60), 0.34);
-      float darkShadow = smoothstep(rBase * 1.15, 0.12, d) * 0.42 * ls;
-      float causticPool = smoothstep(rBase * 1.38, 0.10, d) * (0.34 + 0.06 * sin(uTime * 1.8)) * ls;
-      float causticCore = smoothstep(rBase * 0.78, 0.0, d) * 0.24 * ls;
-      groundCol = uCausticColor * (causticPool + causticCore) * 1.35;
-      groundAlpha = clamp(max(darkShadow, (causticPool + causticCore) * 0.92), 0.0, 0.85);
-      groundCol = mix(vec3(0.01, 0.01, 0.02), groundCol, clamp((causticPool + causticCore) / max(groundAlpha, 0.001), 0.0, 1.0));
-    }
-
-    float outerHalo = exp(-length(uv - vec2(0.0, -0.02 + uLiftY * 0.22)) * 5.2) * 0.14;
     if (mat < 0.5) {
-      vec3 bgGlow = groundCol * groundAlpha + uGlowColor * outerHalo;
-      float bgAlpha = clamp(groundAlpha + outerHalo * 0.85, 0.0, 1.0);
-      vec3 outRgb = (bgAlpha > 0.001) ? (bgGlow / bgAlpha) : vec3(0.0);
-      fragColor = vec4(pow(clamp(outRgb, 0.0, 1.0), vec3(1.0 / 2.15)), bgAlpha);
+      float planeT = (-0.58 - ro.y) / rd.y;
+      if (planeT > 0.0 && rd.y < -0.001) {
+        vec3 gp = ro + rd * planeT;
+        bool hasFrontProp = (uPropMode > 0.5 && uPropMode < 4.5);
+        float ls = 1.0 - clamp(uLiftY * 0.72, 0.0, 0.45);
+        float d = length((gp.xz - vec2(0.0, hasFrontProp ? 0.18 : 0.02)) * vec2(0.95, 1.15));
+        float rBase = ((hasFrontProp ? 1.04 : 0.86) * ls) / pow(max(uSquash, 0.60), 0.34);
+        float darkA = smoothstep(rBase * 1.12, 0.18, d) * 0.48 * ls;
+        float glowA = smoothstep(rBase * 1.28, 0.16, d) * 0.28 * ls;
+        fragColor = vec4(uCausticColor * glowA * 0.85, clamp(max(darkA, glowA), 0.0, 0.65));
+      } else {
+        fragColor = vec4(0.0);
+      }
       return;
     }
 
     vec3 p = ro + rd * t, n = calcNormal(p), V = -rd;
     float ao = calcAO(p, n), ndotv = clamp(dot(n, V), 0.0, 1.0);
-    vec3 keyDir = normalize(vec3(-0.52, 0.84, 0.74)), fillDir = normalize(vec3(0.76, 0.30, 0.52)), rimDir = normalize(vec3(0.0, 0.60, -0.82));
+    vec3 keyDir = normalize(vec3(-0.52, 0.84, 0.72)), fillDir = normalize(vec3(0.76, 0.28, 0.50)), rimDir = normalize(vec3(0.0, 0.60, -0.82));
     vec3 hKey = normalize(keyDir + V), hFill = normalize(fillDir + V);
 
     if (mat < 1.5) {
       vec3 qb = toBodySpace(p);
-      vec3 refr = refract(rd, n, 1.0 / 1.48);
-      float thickness = clamp((max(-mapGemBody(p + refr * 0.22), 0.0) + max(-mapGemBody(p + refr * 0.52), 0.0) + max(-mapGemBody(p + refr * 0.85), 0.0)) * 1.45, 0.0, 1.0);
-      vec3 pIn1 = qb + refr * 0.28, pIn2 = qb + refr * 0.56;
-      float vein1 = fbm(pIn1 * 3.8 + vec3(0.4, -0.2, 0.7)), vein2 = fbm(pIn2 * 6.5 - vec3(1.1, 0.8, 0.3));
-      float crystalVeins = smoothstep(0.32, 0.78, vein1 * 0.65 + vein2 * 0.35);
-      float fresnel = pow(1.0 - ndotv, 2.9);
+      vec3 refr = refract(rd, n, 1.0 / 1.50);
+      float thickness = clamp((max(-mapGemBody(p + refr * 0.24), 0.0) + max(-mapGemBody(p + refr * 0.56), 0.0) + max(-mapGemBody(p + refr * 0.90), 0.0)) * 1.35, 0.0, 1.0);
+      vec3 pIn1 = qb + refr * 0.26, pIn2 = qb + refr * 0.54;
+      float vein1 = fbm(pIn1 * 3.6 + vec3(0.4, -0.2, 0.7)), vein2 = fbm(pIn2 * 6.2 - vec3(1.1, 0.8, 0.3));
+      float crystalVeins = smoothstep(0.28, 0.80, vein1 * 0.65 + vein2 * 0.35);
+      float fresnel = pow(1.0 - ndotv, 3.1);
 
-      vec3 transmitted = mix(vec3(0.145, 0.158, 0.185) * exp(-thickness * (1.15 - uBodyColor) * 2.1), uBodyColor * (0.72 + 0.45 * crystalVeins), 1.0 - uClarity * 0.62);
-      float coreProx = exp(-length(qb - vec3(0.0, 0.42, 0.06)) * 2.15);
-      float lowerCaustic = smoothstep(0.50, 0.03, qb.y) * (0.45 + 0.55 * (1.0 - ndotv));
-      vec3 innerGlow = uGlowColor * (coreProx * 0.68 + lowerCaustic * 0.58) * (0.94 + 0.06 * sin(uTime * 1.8));
-      innerGlow += mix(uGlowColor, vec3(1.0), 0.35) * pow(clamp(1.0 - abs(vein1 - 0.52) * 3.4, 0.0, 1.0), 2.2) * uClarity * 0.36;
+      vec3 transmitted = mix(uBodyColor * (0.42 + 0.52 * crystalVeins), vec3(0.08, 0.09, 0.11) * exp(-thickness * (1.25 - uBodyColor) * 2.2) + uBodyColor * 0.45, uClarity * 0.52);
+      float coreProx = exp(-length(qb - vec3(0.0, 0.40, 0.05)) * 2.5);
+      float lowerCaustic = smoothstep(0.42, 0.02, qb.y) * (0.35 + 0.65 * (1.0 - ndotv));
+      vec3 innerGlow = uGlowColor * (coreProx * 0.36 + lowerCaustic * 0.44) * (0.95 + 0.05 * sin(uTime * 1.8));
+      innerGlow += mix(uGlowColor, vec3(1.0), 0.30) * pow(clamp(1.0 - abs(vein1 - 0.52) * 3.6, 0.0, 1.0), 2.4) * uClarity * 0.22;
 
       if (uOpalFire > 0.05) {
-        vec3 fire = pow(smoothstep(0.56, 0.82, noise3(pIn1 * 7.2 + vec3(0.0, uTime * 0.12, 0.0))), 2.2) * vec3(0.14, 0.36, 1.00) * 1.15
-                  + pow(smoothstep(0.58, 0.84, noise3(pIn2 * 9.0 + vec3(4.2, -uTime * 0.10, 1.7))), 2.4) * vec3(0.10, 0.85, 0.92) * 0.85
-                  + pow(smoothstep(0.55, 0.80, noise3(pIn1 * 6.4 + vec3(-2.1, 1.4, 3.8))), 2.0) * vec3(0.58, 0.22, 0.96) * 0.85
-                  + pow(smoothstep(0.64, 0.88, noise3(pIn2 * 8.4 + vec3(2.8, 3.1, -1.9))), 2.6) * vec3(0.95, 0.62, 0.22) * 0.70;
-        innerGlow = innerGlow * 0.35 + (fire + vec3(0.75, 0.48, 0.22) * smoothstep(0.28, 0.02, qb.y) * 0.42) * uOpalFire * (0.65 + 0.55 * fresnel);
+        vec3 fire = pow(smoothstep(0.54, 0.80, noise3(pIn1 * 7.2 + vec3(0.0, uTime * 0.12, 0.0))), 2.1) * vec3(0.12, 0.34, 1.00) * 1.15
+                  + pow(smoothstep(0.56, 0.82, noise3(pIn2 * 9.0 + vec3(4.2, -uTime * 0.10, 1.7))), 2.3) * vec3(0.08, 0.82, 0.90) * 0.80
+                  + pow(smoothstep(0.54, 0.79, noise3(pIn1 * 6.4 + vec3(-2.1, 1.4, 3.8))), 2.0) * vec3(0.56, 0.20, 0.94) * 0.80
+                  + pow(smoothstep(0.62, 0.86, noise3(pIn2 * 8.4 + vec3(2.8, 3.1, -1.9))), 2.5) * vec3(0.95, 0.58, 0.18) * 0.65;
+        innerGlow = innerGlow * 0.22 + (fire + vec3(0.70, 0.44, 0.18) * smoothstep(0.26, 0.02, qb.y) * 0.38) * uOpalFire * (0.62 + 0.55 * fresnel);
       }
 
-      float keyDiff = clamp((dot(n, keyDir) + 0.35) / 1.35, 0.0, 1.0);
-      float fillDiff = clamp((dot(n, fillDir) + 0.25) / 1.25, 0.0, 1.0);
-      vec3 col = transmitted * (0.58 + 0.48 * keyDiff + 0.18 * fillDiff + 0.16 * (0.5 + 0.5 * n.y)) + innerGlow;
-      col += mix(uGlowColor, vec3(0.96, 0.98, 1.0), 0.52) * fresnel * (0.55 + 0.30 * max(dot(n, rimDir) + 0.45, 0.0));
-      col += vec3(1.0, 0.99, 0.98) * (pow(max(dot(n, hKey), 0.0), 34.0) * 0.48 + pow(max(dot(n, hKey), 0.0), 165.0) * 0.95 + smoothstep(0.52, 0.94, n.y) * smoothstep(0.15, 0.72, -n.x + 0.25) * 0.22);
-      col += mix(uGlowColor, vec3(1.0), 0.65) * pow(max(dot(n, hFill), 0.0), 28.0) * 0.24;
+      float keyDiff = clamp((dot(n, keyDir) + 0.25) / 1.25, 0.0, 1.0);
+      float fillDiff = clamp((dot(n, fillDir) + 0.20) / 1.20, 0.0, 1.0);
+      vec3 col = transmitted * (0.42 + 0.62 * keyDiff + 0.18 * fillDiff + 0.14 * (0.5 + 0.5 * n.y)) + innerGlow;
+      col += mix(uGlowColor, vec3(0.95, 0.98, 1.0), 0.42) * fresnel * (0.46 + 0.28 * max(dot(n, rimDir) + 0.40, 0.0));
+      col += vec3(1.0, 0.99, 0.98) * (pow(max(dot(n, hKey), 0.0), 42.0) * 0.42 + pow(max(dot(n, hKey), 0.0), 190.0) * 1.15 + smoothstep(0.58, 0.94, n.y) * smoothstep(0.18, 0.72, -n.x + 0.22) * 0.18);
+      col += mix(uGlowColor, vec3(1.0), 0.55) * pow(max(dot(n, hFill), 0.0), 34.0) * 0.22;
 
-      float gemAlpha = clamp(mix(0.97, 0.86, uClarity * (1.0 - thickness) * (1.0 - fresnel)), 0.82, 1.0);
-      fragColor = vec4(pow(clamp(col * mix(0.78, 1.0, ao), 0.0, 1.0), vec3(1.0 / 2.15)), gemAlpha);
+      col = pow(acesToneMap(col * mix(0.74, 1.0, ao)), vec3(1.0 / 2.2));
+      float gemAlpha = clamp(mix(0.98, 0.88, uClarity * (1.0 - thickness) * (1.0 - fresnel)), 0.84, 1.0);
+      fragColor = vec4(col * gemAlpha, gemAlpha);
       return;
     }
 
@@ -353,17 +348,17 @@ const FS = `#version 300 es
     else if (mat > 7.5) albedo = vec3(0.14, 0.09, 0.06);
 
     vec3 col = albedo * (vec3(0.97, 0.95, 0.92) * keyDiff * 0.78 + vec3(0.76, 0.80, 0.86) * fillDiff * 0.22 + vec3(0.30, 0.32, 0.36) * (0.5 + 0.5 * n.y) * 0.28);
-    if (mat > 1.5 && mat < 2.5) col += vec3(1.0) * pow(max(dot(n, hKey), 0.0), 92.0) * 0.85 + uGlowColor * pow(1.0 - ndotv, 3.0) * 0.16;
+    if (mat > 1.5 && mat < 2.5) col += vec3(1.0) * pow(max(dot(n, hKey), 0.0), 96.0) * 0.92 + uGlowColor * pow(1.0 - ndotv, 3.0) * 0.14;
     else if (mat > 5.5 && mat < 6.5) col += vec3(pow(max(dot(n, hKey), 0.0), 32.0) * 0.16);
     else col += vec3(pow(max(dot(n, hKey), 0.0), 10.0) * 0.04);
 
-    fragColor = vec4(pow(clamp(col * ao, 0.0, 1.0), vec3(1.0 / 2.15)), 1.0);
+    fragColor = vec4(pow(acesToneMap(col * ao), vec3(1.0 / 2.2)), 1.0);
   }
 `;
 
 export const Pebble3D: React.FC<Pebble3DProps> = ({
   state = 'idle',
-  gem = 'moonstone',
+  gem = 'aquamarine',
   autonomousEmotes = true,
   width = 244,
   height = 196,
@@ -383,7 +378,7 @@ export const Pebble3D: React.FC<Pebble3DProps> = ({
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const gl = canvas.getContext('webgl2', { alpha: true, antialias: true, premultipliedAlpha: false });
+    const gl = canvas.getContext('webgl2', { alpha: true, antialias: true, premultipliedAlpha: true });
     if (!gl) return;
 
     const compile = (type: number, src: string) => {
@@ -576,7 +571,7 @@ export const Pebble3D: React.FC<Pebble3DProps> = ({
           {emoji}
         </span>
       )}
-      <canvas ref={canvasRef} width={width * 2} height={height * 2} style={{ width, height, display: 'block' }} />
+      <canvas ref={canvasRef} width={width * 2} height={height * 2} style={{ width, height, display: 'block', background: 'transparent' }} />
     </div>
   );
 };

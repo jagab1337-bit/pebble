@@ -192,7 +192,7 @@
 
   <div class="stage">
     <div class="floating-pill" id="pillToggle" title="Click to wake Pebble">
-      <canvas id="pillCanvas" width="112" height="88" style="width:56px;height:44px;display:block;"></canvas>
+      <canvas id="pillCanvas" width="112" height="88" style="width:56px;height:44px;display:block;background:transparent;"></canvas>
       <span class="pill-label" id="pillLabel">Ready</span>
     </div>
 
@@ -204,7 +204,7 @@
           <path d="M15 24 C12 18, 18 12, 15 6" stroke="#DCE3EC" stroke-width="1.8" stroke-linecap="round"/>
           <path d="M27 24 C24 18, 30 12, 27 6" stroke="#DCE3EC" stroke-width="1.8" stroke-linecap="round"/>
         </svg>
-        <canvas id="cardCanvas" width="488" height="392" style="width:244px;height:196px;display:block;"></canvas>
+        <canvas id="cardCanvas" width="488" height="392" style="width:244px;height:196px;display:block;background:transparent;"></canvas>
       </div>
       <div class="card-status" id="cardStatus">Ready</div>
 
@@ -237,72 +237,72 @@
   </div>
 
   <script>
-    // 6 Precious Gemstone Colorways matching the studio crystal lineup
+    // 6 Rich Precious Gemstone Colorways tuned to match the studio reference
     const THEMES = {
       moonstone: {
         name: 'Moonstone',
         swatchCss: 'radial-gradient(circle at 35% 30%, #FFFFFF 0%, #C8E2FF 45%, #D9CFC2 100%)',
         swatchGlow: '0 0 12px rgba(175, 214, 255, 0.55)',
-        body: [0.80, 0.85, 0.90],
-        glow: [0.62, 0.83, 1.00],
-        caustic: [0.95, 0.88, 0.78],
-        eye: [0.03, 0.03, 0.04],
-        clarity: 0.42,
+        body: [0.58, 0.63, 0.70],
+        glow: [0.46, 0.68, 0.96],
+        caustic: [0.92, 0.84, 0.72],
+        eye: [0.02, 0.02, 0.03],
+        clarity: 0.34,
         opalFire: 0.0,
       },
       emerald: {
         name: 'Emerald Jade',
         swatchCss: 'radial-gradient(circle at 35% 30%, #A9F2C6 0%, #44AD73 55%, #236B46 100%)',
         swatchGlow: '0 0 12px rgba(82, 212, 138, 0.52)',
-        body: [0.22, 0.66, 0.44],
-        glow: [0.46, 0.95, 0.64],
-        caustic: [0.42, 0.92, 0.60],
-        eye: [0.02, 0.04, 0.03],
-        clarity: 0.50,
+        body: [0.14, 0.44, 0.27],
+        glow: [0.28, 0.76, 0.46],
+        caustic: [0.26, 0.74, 0.44],
+        eye: [0.02, 0.03, 0.02],
+        clarity: 0.42,
         opalFire: 0.0,
       },
       rose: {
         name: 'Rose Quartz',
         swatchCss: 'radial-gradient(circle at 35% 30%, #FFE0D9 0%, #E89A90 55%, #B86562 100%)',
         swatchGlow: '0 0 12px rgba(244, 162, 152, 0.52)',
-        body: [0.84, 0.49, 0.47],
-        glow: [1.00, 0.74, 0.70],
-        caustic: [0.98, 0.68, 0.64],
-        eye: [0.04, 0.02, 0.03],
-        clarity: 0.44,
+        body: [0.68, 0.33, 0.31],
+        glow: [0.95, 0.58, 0.54],
+        caustic: [0.92, 0.56, 0.52],
+        eye: [0.03, 0.02, 0.02],
+        clarity: 0.38,
         opalFire: 0.0,
       },
       aquamarine: {
         name: 'Aquamarine',
         swatchCss: 'radial-gradient(circle at 35% 30%, #D9FAFF 0%, #5AC3DC 52%, #267691 100%)',
         swatchGlow: '0 0 14px rgba(102, 216, 242, 0.60)',
-        body: [0.24, 0.68, 0.82],
-        glow: [0.56, 0.94, 1.00],
-        caustic: [0.48, 0.92, 1.00],
-        eye: [0.02, 0.04, 0.05],
-        clarity: 0.72,
+        body: [0.12, 0.42, 0.54],
+        glow: [0.34, 0.78, 0.90],
+        caustic: [0.30, 0.76, 0.88],
+        eye: [0.02, 0.03, 0.04],
+        clarity: 0.68,
         opalFire: 0.0,
       },
       amethyst: {
         name: 'Amethyst',
         swatchCss: 'radial-gradient(circle at 35% 30%, #F0C4FF 0%, #9A55C4 52%, #4D1E73 100%)',
         swatchGlow: '0 0 14px rgba(186, 108, 240, 0.58)',
-        body: [0.48, 0.22, 0.64],
-        glow: [0.82, 0.46, 1.00],
-        caustic: [0.76, 0.42, 0.98],
-        eye: [0.03, 0.02, 0.05],
-        clarity: 0.68,
+        body: [0.30, 0.11, 0.42],
+        glow: [0.66, 0.30, 0.88],
+        caustic: [0.64, 0.28, 0.86],
+        eye: [0.02, 0.01, 0.03],
+        clarity: 0.64,
         opalFire: 0.0,
       },
       opal: {
         name: 'Black Opal',
         swatchCss: 'radial-gradient(circle at 35% 30%, #5B6C9E 0%, #242A3B 48%, #101218 100%)',
         swatchGlow: '0 0 12px rgba(96, 134, 245, 0.48)',
-        body: [0.08, 0.09, 0.13],
-        glow: [0.34, 0.52, 0.96],
-        caustic: [0.68, 0.56, 0.36],
-        eye: [0.95, 0.91, 0.81],
-        clarity: 0.58,
+        body: [0.05, 0.06, 0.09],
+        glow: [0.22, 0.38, 0.82],
+        caustic: [0.58, 0.44, 0.26],
+        eye: [0.92, 0.87, 0.76],
+        clarity: 0.56,
         opalFire: 1.0,
       },
     };
@@ -349,6 +349,10 @@
       uniform float uBlink;
       uniform float uWobble;
       uniform float uSpeed;
+
+      vec3 acesToneMap(vec3 x) {
+        return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
+      }
 
       float smin(float a, float b, float k) {
         float h = clamp(0.5 + 0.5 * (b - a) / k, 0.0, 1.0);
@@ -463,11 +467,10 @@
           gem = smin(gem, sdEllipsoid(q - vec3( 0.22, 0.11, 0.62), vec3(0.105, 0.068, 0.115)), 0.09);
         }
 
-        // Smooth tumbled-crystal organic undulation (masked around eyes for crisp symmetry)
         vec3 ep = vec3(abs(q.x), q.y, q.z);
         vec3 eyeCenter = vec3(0.235, 0.56, 0.558);
         float eyeMask = smoothstep(0.16, 0.40, length(ep - eyeCenter));
-        gem += (noise3(q * 2.1 + vec3(1.1, 0.4, 2.0)) - 0.5) * 0.011 * eyeMask;
+        gem += (noise3(q * 2.1 + vec3(1.1, 0.4, 2.0)) - 0.5) * 0.010 * eyeMask;
         return gem;
       }
 
@@ -490,10 +493,10 @@
 
         float eyeDist;
         if (em > 1.5) {
-          vec3 sp = ep - vec3(0.235, 0.555, 0.575); sp.y = -sp.y;
-          eyeDist = sdArc3D(sp, 0.088, 1.12, 0.023);
+          vec3 sp = ep - vec3(0.235, 0.555, 0.585); sp.y = -sp.y;
+          eyeDist = sdArc3D(sp, 0.092, 1.15, 0.025);
         } else if (em > 0.5) {
-          eyeDist = sdArc3D(ep - vec3(0.235, 0.505, 0.575), 0.088, 1.12, 0.023);
+          eyeDist = sdArc3D(ep - vec3(0.235, 0.505, 0.585), 0.092, 1.15, 0.025);
         } else {
           eyeDist = sdEllipsoid(ep - eyeCenter, vec3(0.076, 0.095 * uBlink, 0.070));
         }
@@ -548,7 +551,7 @@
           occ += (h - mapScene(pos + h * nor).x) * sca;
           sca *= 0.85;
         }
-        return clamp(1.0 - 1.9 * occ, 0.35, 1.0);
+        return clamp(1.0 - 1.8 * occ, 0.38, 1.0);
       }
 
       void main() {
@@ -570,37 +573,29 @@
           t += res.x * 0.88;
         }
 
-        // Ground contact shadow + luminous colored gemstone caustics!
-        float planeT = (-0.58 - ro.y) / rd.y;
-        vec3 groundCol = vec3(0.0);
-        float groundAlpha = 0.0;
-        if (planeT > 0.0 && rd.y < -0.001) {
-          vec3 gp = ro + rd * planeT;
-          bool hasFrontProp = (uPropMode > 0.5 && uPropMode < 4.5);
-          float ls = 1.0 - clamp(uLiftY * 0.72, 0.0, 0.45);
-          vec2 gOff = gp.xz - vec2(0.0, hasFrontProp ? 0.18 : 0.02);
-          float d = length(gOff * vec2(0.92, 1.12));
-          float rBase = ((hasFrontProp ? 1.06 : 0.88) * ls) / pow(max(uSquash, 0.60), 0.34);
-
-          float darkShadow = smoothstep(rBase * 1.15, 0.12, d) * 0.42 * ls;
-          // Bright colored caustic pool right beneath & slightly around the gem
-          float causticPool = smoothstep(rBase * 1.38, 0.10, d) * (0.34 + 0.06 * sin(uTime * 1.8)) * ls;
-          float causticCore = smoothstep(rBase * 0.78, 0.0, d) * 0.24 * ls;
-          groundCol = uCausticColor * (causticPool + causticCore) * 1.35;
-          groundAlpha = clamp(max(darkShadow, (causticPool + causticCore) * 0.92), 0.0, 0.85);
-          // Blend shadow darkness with luminous caustic tint
-          groundCol = mix(vec3(0.01, 0.01, 0.02), groundCol, clamp((causticPool + causticCore) / max(groundAlpha, 0.001), 0.0, 1.0));
-        }
-
-        // Soft outer atmospheric crystal halo around Pebble
-        float haloDist = length(uv - vec2(0.0, -0.02 + uLiftY * 0.22));
-        float outerHalo = exp(-haloDist * 5.2) * 0.14;
-
+        // Clean transparent background with ONLY a tight localized contact shadow + soft colored caustic glow
         if (mat < 0.5) {
-          vec3 bgGlow = groundCol * groundAlpha + uGlowColor * outerHalo;
-          float bgAlpha = clamp(groundAlpha + outerHalo * 0.85, 0.0, 1.0);
-          vec3 outRgb = (bgAlpha > 0.001) ? (bgGlow / bgAlpha) : vec3(0.0);
-          fragColor = vec4(pow(clamp(outRgb, 0.0, 1.0), vec3(1.0 / 2.15)), bgAlpha);
+          float planeT = (-0.58 - ro.y) / rd.y;
+          if (planeT > 0.0 && rd.y < -0.001) {
+            vec3 gp = ro + rd * planeT;
+            bool hasFrontProp = (uPropMode > 0.5 && uPropMode < 4.5);
+            float ls = 1.0 - clamp(uLiftY * 0.72, 0.0, 0.45);
+            vec2 gOff = gp.xz - vec2(0.0, hasFrontProp ? 0.18 : 0.02);
+            float d = length(gOff * vec2(0.95, 1.15));
+            float rBase = ((hasFrontProp ? 1.04 : 0.86) * ls) / pow(max(uSquash, 0.60), 0.34);
+
+            // Soft dark contact shadow
+            float darkA = smoothstep(rBase * 1.12, 0.18, d) * 0.48 * ls;
+            // Subtle localized caustic glow right at the base (strictly 0 outside rBase * 1.28!)
+            float glowA = smoothstep(rBase * 1.28, 0.16, d) * 0.28 * ls;
+
+            vec3 premul = uCausticColor * glowA * 0.85;
+            float outA = clamp(max(darkA, glowA), 0.0, 0.65);
+            // Premultiplied alpha output: 100% transparent outside the shadow/caustic ellipse!
+            fragColor = vec4(premul, outA);
+          } else {
+            fragColor = vec4(0.0);
+          }
           return;
         }
 
@@ -610,94 +605,92 @@
         vec3 V = -rd;
         float ndotv = clamp(dot(n, V), 0.0, 1.0);
 
-        vec3 keyDir  = normalize(vec3(-0.52, 0.84, 0.74));
-        vec3 fillDir = normalize(vec3( 0.76, 0.30, 0.52));
+        vec3 keyDir  = normalize(vec3(-0.52, 0.84, 0.72));
+        vec3 fillDir = normalize(vec3( 0.76, 0.28, 0.50));
         vec3 rimDir  = normalize(vec3( 0.00, 0.60, -0.82));
         vec3 hKey    = normalize(keyDir + V);
         vec3 hFill   = normalize(fillDir + V);
 
         if (mat < 1.5) {
           // =========================================================
-          // TRANSLUCENT GLOWING GEMSTONE SHADER
+          // DEEP, RICH TRANSLUCENT GLOWING GEMSTONE SHADER
           // =========================================================
           vec3 qb = toBodySpace(p);
-          vec3 refr = refract(rd, n, 1.0 / 1.48);
+          vec3 refr = refract(rd, n, 1.0 / 1.50);
 
-          // Sample internal thickness & crystalline veins along refracted ray
-          float d1 = -mapGemBody(p + refr * 0.22);
-          float d2 = -mapGemBody(p + refr * 0.52);
-          float d3 = -mapGemBody(p + refr * 0.85);
-          float thickness = clamp((max(d1, 0.0) + max(d2, 0.0) + max(d3, 0.0)) * 1.45, 0.0, 1.0);
+          // Sample internal thickness & subtle crystal inclusions along refracted ray
+          float d1 = -mapGemBody(p + refr * 0.24);
+          float d2 = -mapGemBody(p + refr * 0.56);
+          float d3 = -mapGemBody(p + refr * 0.90);
+          float thickness = clamp((max(d1, 0.0) + max(d2, 0.0) + max(d3, 0.0)) * 1.35, 0.0, 1.0);
 
-          // Internal crystal marbling, wispy quartz veins & refractive shimmer
-          vec3 pIn1 = qb + refr * 0.28;
-          vec3 pIn2 = qb + refr * 0.56;
-          float vein1 = fbm(pIn1 * 3.8 + vec3(0.4, -0.2, 0.7));
-          float vein2 = fbm(pIn2 * 6.5 - vec3(1.1, 0.8, 0.3));
-          float crystalVeins = smoothstep(0.32, 0.78, vein1 * 0.65 + vein2 * 0.35);
+          vec3 pIn1 = qb + refr * 0.26;
+          vec3 pIn2 = qb + refr * 0.54;
+          float vein1 = fbm(pIn1 * 3.6 + vec3(0.4, -0.2, 0.7));
+          float vein2 = fbm(pIn2 * 6.2 - vec3(1.1, 0.8, 0.3));
+          float crystalVeins = smoothstep(0.28, 0.80, vein1 * 0.65 + vein2 * 0.35);
 
-          // Fresnel glass reflection
-          float fresnel = pow(1.0 - ndotv, 2.9);
+          float fresnel = pow(1.0 - ndotv, 3.1);
 
-          // Dark studio backdrop seen *through* transparent crystal (Beer-Lambert transmission)
-          vec3 backdrop = vec3(0.145, 0.158, 0.185);
-          vec3 absorption = exp(-thickness * (1.15 - uBodyColor) * 2.1);
-          vec3 transmitted = mix(backdrop * absorption, uBodyColor * (0.72 + 0.45 * crystalVeins), 1.0 - uClarity * 0.62);
+          // Dark studio backdrop refracted through translucent crystal (rich dark-to-light contrast!)
+          vec3 backdrop = vec3(0.08, 0.09, 0.11);
+          vec3 absorption = exp(-thickness * (1.25 - uBodyColor) * 2.2);
+          vec3 gemBase = uBodyColor * (0.42 + 0.52 * crystalVeins);
+          vec3 transmitted = mix(gemBase, backdrop * absorption + uBodyColor * 0.45, uClarity * 0.52);
 
-          // Deep glowing inner core (adularescence / subsurface luminescence)
-          float pulse = 0.94 + 0.06 * sin(uTime * 1.8);
-          float coreProx = exp(-length(qb - vec3(0.0, 0.42, 0.06)) * 2.15);
-          float lowerCaustic = smoothstep(0.50, 0.03, qb.y) * (0.45 + 0.55 * (1.0 - ndotv));
-          vec3 innerGlow = uGlowColor * (coreProx * 0.68 + lowerCaustic * 0.58) * pulse;
+          // Localized luminous inner core & bottom caustic bounce (matches studio gem ref!)
+          float pulse = 0.95 + 0.05 * sin(uTime * 1.8);
+          float coreProx = exp(-length(qb - vec3(0.0, 0.40, 0.05)) * 2.5);
+          float lowerCaustic = smoothstep(0.42, 0.02, qb.y) * (0.35 + 0.65 * (1.0 - ndotv));
+          vec3 innerGlow = uGlowColor * (coreProx * 0.36 + lowerCaustic * 0.44) * pulse;
 
-          // Subtle internal caustic ribbons (gives Aquamarine & Amethyst true glass depth)
-          float causticRibbon = pow(clamp(1.0 - abs(vein1 - 0.52) * 3.4, 0.0, 1.0), 2.2) * uClarity;
-          innerGlow += mix(uGlowColor, vec3(1.0), 0.35) * causticRibbon * 0.36;
+          // Subtle internal refracted caustic highlight ribbons
+          float causticRibbon = pow(clamp(1.0 - abs(vein1 - 0.52) * 3.6, 0.0, 1.0), 2.4) * uClarity;
+          innerGlow += mix(uGlowColor, vec3(1.0), 0.30) * causticRibbon * 0.22;
 
-          // Black Opal iridescent play-of-color fire flecks!
+          // Black Opal iridescent play-of-color fire flecks
           if (uOpalFire > 0.05) {
-            float fBlue   = pow(smoothstep(0.56, 0.82, noise3(pIn1 * 7.2 + vec3(0.0, uTime * 0.12, 0.0))), 2.2);
-            float fCyan   = pow(smoothstep(0.58, 0.84, noise3(pIn2 * 9.0 + vec3(4.2, -uTime * 0.10, 1.7))), 2.4);
-            float fViolet = pow(smoothstep(0.55, 0.80, noise3(pIn1 * 6.4 + vec3(-2.1, 1.4, 3.8))), 2.0);
-            float fGold   = pow(smoothstep(0.64, 0.88, noise3(pIn2 * 8.4 + vec3(2.8, 3.1, -1.9))), 2.6);
-            vec3 fire = fBlue   * vec3(0.14, 0.36, 1.00) * 1.15
-                      + fCyan   * vec3(0.10, 0.85, 0.92) * 0.85
-                      + fViolet * vec3(0.58, 0.22, 0.96) * 0.85
-                      + fGold   * vec3(0.95, 0.62, 0.22) * 0.70;
-            // Subtle warm amber glint near bottom base like real black opal
-            vec3 baseAmber = vec3(0.75, 0.48, 0.22) * smoothstep(0.28, 0.02, qb.y) * 0.42;
-            innerGlow = innerGlow * 0.35 + (fire + baseAmber) * uOpalFire * (0.65 + 0.55 * fresnel);
+            float fBlue   = pow(smoothstep(0.54, 0.80, noise3(pIn1 * 7.2 + vec3(0.0, uTime * 0.12, 0.0))), 2.1);
+            float fCyan   = pow(smoothstep(0.56, 0.82, noise3(pIn2 * 9.0 + vec3(4.2, -uTime * 0.10, 1.7))), 2.3);
+            float fViolet = pow(smoothstep(0.54, 0.79, noise3(pIn1 * 6.4 + vec3(-2.1, 1.4, 3.8))), 2.0);
+            float fGold   = pow(smoothstep(0.62, 0.86, noise3(pIn2 * 8.4 + vec3(2.8, 3.1, -1.9))), 2.5);
+            vec3 fire = fBlue   * vec3(0.12, 0.34, 1.00) * 1.15
+                      + fCyan   * vec3(0.08, 0.82, 0.90) * 0.80
+                      + fViolet * vec3(0.56, 0.20, 0.94) * 0.80
+                      + fGold   * vec3(0.95, 0.58, 0.18) * 0.65;
+            vec3 baseAmber = vec3(0.70, 0.44, 0.18) * smoothstep(0.26, 0.02, qb.y) * 0.38;
+            innerGlow = innerGlow * 0.22 + (fire + baseAmber) * uOpalFire * (0.62 + 0.55 * fresnel);
           }
 
-          // Diffuse studio light + subsurface scatter wrap
-          float keyDiff  = clamp((dot(n, keyDir) + 0.35) / 1.35, 0.0, 1.0);
-          float fillDiff = clamp((dot(n, fillDir) + 0.25) / 1.25, 0.0, 1.0);
+          float keyDiff  = clamp((dot(n, keyDir) + 0.25) / 1.25, 0.0, 1.0);
+          float fillDiff = clamp((dot(n, fillDir) + 0.20) / 1.20, 0.0, 1.0);
           float hemi     = 0.5 + 0.5 * n.y;
 
-          vec3 col = transmitted * (0.58 + 0.48 * keyDiff + 0.18 * fillDiff + 0.16 * hemi) + innerGlow;
+          vec3 col = transmitted * (0.42 + 0.62 * keyDiff + 0.18 * fillDiff + 0.14 * hemi) + innerGlow;
 
-          // Glossy curved studio softbox speculars (iconic polished gemstone look!)
-          float specSoft  = pow(max(dot(n, hKey), 0.0), 34.0) * 0.48;
-          float specCrisp = pow(max(dot(n, hKey), 0.0), 165.0) * 0.95;
-          float specFill  = pow(max(dot(n, hFill), 0.0), 28.0) * 0.24;
-          float topArc    = smoothstep(0.52, 0.94, n.y) * smoothstep(0.15, 0.72, -n.x + 0.25) * 0.22;
+          // Glossy curved studio softbox reflections (sharp jewel polish)
+          float specSoft  = pow(max(dot(n, hKey), 0.0), 42.0) * 0.42;
+          float specCrisp = pow(max(dot(n, hKey), 0.0), 190.0) * 1.15;
+          float specFill  = pow(max(dot(n, hFill), 0.0), 34.0) * 0.22;
+          float topArc    = smoothstep(0.58, 0.94, n.y) * smoothstep(0.18, 0.72, -n.x + 0.22) * 0.18;
 
-          // Bright crystalline Fresnel edge reflection
-          vec3 rimCol = mix(uGlowColor, vec3(0.96, 0.98, 1.0), 0.52);
-          col += rimCol * fresnel * (0.55 + 0.30 * max(dot(n, rimDir) + 0.45, 0.0));
+          // Crisp glass Fresnel rim
+          vec3 rimCol = mix(uGlowColor, vec3(0.95, 0.98, 1.0), 0.42);
+          col += rimCol * fresnel * (0.46 + 0.28 * max(dot(n, rimDir) + 0.40, 0.0));
           col += vec3(1.0, 0.99, 0.98) * (specSoft + specCrisp + topArc);
-          col += mix(uGlowColor, vec3(1.0), 0.65) * specFill;
+          col += mix(uGlowColor, vec3(1.0), 0.55) * specFill;
 
-          // Slight translucent edge alpha so Pebble feels genuinely glassy on any UI background
-          float gemAlpha = clamp(mix(0.97, 0.86, uClarity * (1.0 - thickness) * (1.0 - fresnel)), 0.82, 1.0);
-          col *= mix(0.78, 1.0, ao);
-          col = pow(clamp(col, 0.0, 1.0), vec3(1.0 / 2.15));
-          fragColor = vec4(col, gemAlpha);
+          col *= mix(0.74, 1.0, ao);
+          col = pow(acesToneMap(col), vec3(1.0 / 2.2));
+
+          float gemAlpha = clamp(mix(0.98, 0.88, uClarity * (1.0 - thickness) * (1.0 - fresnel)), 0.84, 1.0);
+          // Premultiplied alpha output
+          fragColor = vec4(col * gemAlpha, gemAlpha);
           return;
         }
 
         // =========================================================
-        // GLOSSY BEAD EYES & MATTE PROPS (Laptop, Mug, Cookie)
+        // GLOSSY BEAD EYES & MATTE PROPS
         // =========================================================
         float keyDiff  = clamp((dot(n, keyDir)  + 0.30) / 1.30, 0.0, 1.0);
         float fillDiff = clamp((dot(n, fillDir) + 0.22) / 1.22, 0.0, 1.0);
@@ -718,9 +711,8 @@
         );
 
         if (mat > 1.5 && mat < 2.5) {
-          // Crisp glossy obsidian / pearl eye catchlight
-          col += vec3(1.0) * pow(max(dot(n, hKey), 0.0), 92.0) * 0.85;
-          col += uGlowColor * pow(1.0 - ndotv, 3.0) * 0.16;
+          col += vec3(1.0) * pow(max(dot(n, hKey), 0.0), 96.0) * 0.92;
+          col += uGlowColor * pow(1.0 - ndotv, 3.0) * 0.14;
         } else if (mat > 5.5 && mat < 6.5) {
           col += vec3(pow(max(dot(n, hKey), 0.0), 32.0) * 0.16);
         } else {
@@ -728,13 +720,14 @@
         }
 
         col *= ao;
-        col = pow(clamp(col, 0.0, 1.0), vec3(1.0 / 2.15));
+        col = pow(acesToneMap(col), vec3(1.0 / 2.2));
         fragColor = vec4(col, 1.0);
       }
     `;
 
     function createRenderer(canvas) {
-      const gl = canvas.getContext('webgl2', { alpha: true, antialias: true, premultipliedAlpha: false });
+      // premultipliedAlpha: true prevents macOS/WebKit white-box compositing artifacts!
+      const gl = canvas.getContext('webgl2', { alpha: true, antialias: true, premultipliedAlpha: true });
       if (!gl) return null;
       const compile = (type, src) => {
         const s = gl.createShader(type);
@@ -810,7 +803,7 @@
     const pillRenderer = createRenderer(document.getElementById('pillCanvas'));
 
     let activeState = 'idle';
-    let activeTheme = 'moonstone';
+    let activeTheme = 'aquamarine';
     let idleTimer = null;
     let treatTimer = null;
     let snackStart = 0;
@@ -820,12 +813,12 @@
     let nextAutoEmote = performance.now() + 4500;
 
     const cur = {
-      body: [...THEMES.moonstone.body],
-      glow: [...THEMES.moonstone.glow],
-      caustic: [...THEMES.moonstone.caustic],
-      eye: [...THEMES.moonstone.eye],
-      clarity: THEMES.moonstone.clarity,
-      opalFire: THEMES.moonstone.opalFire,
+      body: [...THEMES.aquamarine.body],
+      glow: [...THEMES.aquamarine.glow],
+      caustic: [...THEMES.aquamarine.caustic],
+      eye: [...THEMES.aquamarine.eye],
+      clarity: THEMES.aquamarine.clarity,
+      opalFire: THEMES.aquamarine.opalFire,
       squash: STATES.idle.squash,
       tilt: STATES.idle.tilt,
       liftY: 0,
