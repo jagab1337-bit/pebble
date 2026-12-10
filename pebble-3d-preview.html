@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pebble 3D — Sculpted Matte Clay Companion</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      background: #23262B;
+      color: #EAECEF;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 24px;
+      padding: 28px 24px;
+      -webkit-font-smoothing: antialiased;
+    }
+    .header { text-align: center; display: flex; flex-direction: column; gap: 6px; }
+    .header h1 { font-size: 18px; font-weight: 500; letter-spacing: -0.02em; color: #F3F4F6; }
+    .header p { font-size: 13px; color: #9CA3AF; }
+
+    .stage {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 48px;
+    }
+
+    /* Collapsed Floating Pill */
+    .floating-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 20px 8px 10px;
+      background: #2A2D33;
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 999px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.28);
+      cursor: pointer;
+      transition: transform 180ms ease, border-color 180ms ease;
+    }
+    .floating-pill:hover { transform: translateY(-1px); border-color: rgba(255, 255, 255, 0.16); }
+    .pill-label { font-size: 14px; font-weight: 450; color: #ECEEF0; letter-spacing: -0.01em; min-width: 124px; }
+
+    /* Expanded Floating Card */
+    .floating-card {
+      width: 296px;
+      padding: 18px 20px 20px;
+      background: #2A2D33;
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 22px;
+      box-shadow: 0 20px 48px rgba(0, 0, 0, 0.34);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 13px;
+    }
+    .mascot-wrap {
+      position: relative;
+      width: 236px;
+      height: 192px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .thought-emoji {
+      position: absolute;
+      top: 4px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 20px;
+      pointer-events: none;
+      transition: opacity 260ms ease, transform 260ms ease;
+      user-select: none;
+    }
+    .zzz-wrap {
+      position: absolute;
+      top: 24px;
+      right: 36px;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 320ms ease;
+      display: flex;
+      align-items: flex-end;
+      gap: 3px;
+      color: #B4BAC4;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+    }
+    .zzz-wrap.show { opacity: 1; }
+    .zzz-wrap span { display: inline-block; animation: floatZ 2.6s ease-in-out infinite; }
+    .zzz-wrap span:nth-child(1) { font-size: 11px; animation-delay: 0s; opacity: 0.55; }
+    .zzz-wrap span:nth-child(2) { font-size: 14px; animation-delay: 0.45s; opacity: 0.75; }
+    .zzz-wrap span:nth-child(3) { font-size: 17px; animation-delay: 0.9s; opacity: 0.95; }
+    @keyframes floatZ {
+      0%, 100% { transform: translateY(2px); }
+      50% { transform: translateY(-5px); }
+    }
+
+    .steam-wrap {
+      position: absolute;
+      top: 56px;
+      left: 50%;
+      transform: translateX(-50%);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 320ms ease;
+    }
+    .steam-wrap.show { opacity: 0.55; }
+    .steam-wrap path { animation: steamRise 2.4s ease-in-out infinite; }
+    .steam-wrap path:nth-child(2) { animation-delay: 0.8s; }
+    @keyframes steamRise {
+      0%   { transform: translateY(4px); opacity: 0; }
+      45%  { opacity: 0.7; }
+      100% { transform: translateY(-10px); opacity: 0; }
+    }
+
+    .card-status { font-size: 15px; font-weight: 450; color: #F1F3F5; letter-spacing: -0.01em; }
+    .card-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; }
+    .btn {
+      height: 36px; border-radius: 999px; border: none; font-size: 13px; font-weight: 500;
+      cursor: pointer; transition: opacity 150ms ease, transform 120ms ease;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-deny { background: #3A3E46; color: #D5D8DD; }
+    .btn-allow { background: #F1EFEA; color: #1D1F22; }
+
+    .treat-bar {
+      display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%;
+    }
+    .treat-btn {
+      flex: 1; height: 30px; border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: #23262B; color: #C8CDD5; font-size: 12px; cursor: pointer;
+      transition: background 150ms ease, transform 120ms ease, border-color 150ms ease;
+    }
+    .treat-btn:hover { background: #32363E; border-color: rgba(255, 255, 255, 0.16); }
+    .treat-btn:active { transform: scale(0.96); }
+
+    .card-input {
+      width: 100%; height: 38px; padding: 0 14px; border-radius: 11px;
+      border: 1px solid rgba(255, 255, 255, 0.10); background: #212429; color: #ECEEF0;
+      font-size: 13px; outline: none;
+    }
+    .card-input::placeholder { color: #7C828D; }
+    .card-input:focus { border-color: rgba(255, 255, 255, 0.22); }
+
+    .controls {
+      display: flex; flex-direction: column; align-items: center; gap: 12px;
+      background: #2A2D33; border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 16px; padding: 16px 22px; max-width: 600px;
+    }
+    .section-label {
+      font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: #7E8590;
+    }
+    .row { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; }
+    .chip {
+      padding: 6px 13px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.10);
+      background: transparent; color: #C4C9D1; font-size: 12.5px; cursor: pointer;
+      transition: all 150ms ease;
+    }
+    .chip.active { background: #F1EFEA; color: #1B1D20; border-color: #F1EFEA; font-weight: 500; }
+    .chip.emote-btn:hover { border-color: rgba(255, 255, 255, 0.26); color: #F1F3F5; }
+    .swatch {
+      width: 26px; height: 26px; border-radius: 50%; border: 2px solid transparent;
+      cursor: pointer; transition: transform 150ms ease, border-color 150ms ease;
+    }
+    .swatch:hover { transform: scale(1.1); }
+    .swatch.active { border-color: #FFFFFF; transform: scale(1.14); }
+    .hint { font-size: 12px; color: #868D98; text-align: center; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>Pebble 3D — Clay Companion Playground</h1>
+    <p>Auto-plays float, jump, stretch, run &amp; clay-morph emotes (pauses when sipping or napping) ◡̈</p>
+  </div>
+
+  <div class="stage">
+    <div class="floating-pill" id="pillToggle" title="Click to wake Pebble">
+      <canvas id="pillCanvas" width="104" height="84" style="width:52px;height:42px;display:block;"></canvas>
+      <span class="pill-label" id="pillLabel">Editing App.tsx</span>
+    </div>
+
+    <div class="floating-card">
+      <div class="mascot-wrap" id="cardWrap" title="Click to wake Pebble">
+        <div class="thought-emoji" id="thoughtEmoji">💻</div>
+        <div class="zzz-wrap" id="zzzWrap"><span>z</span><span>Z</span><span>Z</span></div>
+        <svg class="steam-wrap" id="steamWrap" width="44" height="28" viewBox="0 0 44 28" fill="none">
+          <path d="M15 24 C12 18, 18 12, 15 6" stroke="#D8DCE2" stroke-width="1.8" stroke-linecap="round"/>
+          <path d="M27 24 C24 18, 30 12, 27 6" stroke="#D8DCE2" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>
+        <canvas id="cardCanvas" width="472" height="384" style="width:236px;height:192px;display:block;"></canvas>
+      </div>
+      <div class="card-status" id="cardStatus">Editing App.tsx</div>
+
+      <div class="treat-bar">
+        <button class="treat-btn" onclick="giveTreat('snack')">🍪 Snack</button>
+        <button class="treat-btn" onclick="giveTreat('coffee')">☕️ Coffee</button>
+        <button class="treat-btn" onclick="giveTreat('tea')">🍵 Tea</button>
+      </div>
+
+      <div class="card-actions">
+        <button class="btn btn-deny" onclick="setState('idle')">Deny</button>
+        <button class="btn btn-allow" onclick="setState('editing')">Allow</button>
+      </div>
+      <input class="card-input" id="msgInput" placeholder="Message..." />
+    </div>
+  </div>
+
+  <div class="controls">
+    <div class="row" id="stateButtons"></div>
+    <div class="section-label">Test Autonomous Emotes (auto-plays every ~5s when awake &amp; not drinking/napping)</div>
+    <div class="row" id="emoteButtons">
+      <button class="chip emote-btn" onclick="triggerEmote('float')">🎈 Float</button>
+      <button class="chip emote-btn" onclick="triggerEmote('jump')">🦘 Jump</button>
+      <button class="chip emote-btn" onclick="triggerEmote('stretch')">🧘 Stretch</button>
+      <button class="chip emote-btn" onclick="triggerEmote('run')">🏃 Run</button>
+      <button class="chip emote-btn" onclick="triggerEmote('morph')">🫠 Clay Morph</button>
+    </div>
+    <div class="row" id="themeSwatches"></div>
+    <div class="hint" id="idleCountdown">Pebble will randomly float, jump, stretch, run, or morph on his own!</div>
+  </div>
+
+  <script>
+    const THEMES = {
+      ivory:      { name: 'Warm Ivory',       swatch: '#EAE1D2', body: [0.89, 0.83, 0.73], eye: [0.05, 0.05, 0.06], blush: [0.88, 0.56, 0.48] },
+      matcha:     { name: 'Matcha Sage',      swatch: '#9FB58D', body: [0.46, 0.59, 0.38], eye: [0.05, 0.06, 0.05], blush: [0.76, 0.52, 0.44] },
+      terracotta: { name: 'Dusty Terracotta', swatch: '#D3977C', body: [0.76, 0.44, 0.32], eye: [0.06, 0.04, 0.04], blush: [0.86, 0.36, 0.30] },
+      slate:      { name: 'Cloud Slate',      swatch: '#9EB3C2', body: [0.46, 0.58, 0.67], eye: [0.05, 0.06, 0.07], blush: [0.78, 0.54, 0.54] },
+      lavender:   { name: 'Lavender Mist',    swatch: '#B6A9BA', body: [0.58, 0.50, 0.60], eye: [0.06, 0.05, 0.07], blush: [0.82, 0.52, 0.56] },
+      charcoal:   { name: 'Matte Charcoal',   swatch: '#34363A', body: [0.13, 0.14, 0.15], eye: [0.90, 0.85, 0.75], blush: [0.42, 0.25, 0.26] },
+    };
+
+    const STATES = {
+      idle:     { label: 'Idle',     status: 'Ready',              emoji: '',   squash: 1.00, tilt:  0.00, prop: 0, eyeMode: 0, blushAmt: 0.22, wobble: 0.012, speed: 1.3, allowEmotes: true  },
+      thinking: { label: 'Thinking', status: 'Reading hooks.json', emoji: '💭', squash: 1.04, tilt: -0.14, prop: 0, eyeMode: 0, blushAmt: 0.20, wobble: 0.020, speed: 2.0, allowEmotes: true  },
+      editing:  { label: 'Working',  status: 'Editing App.tsx',    emoji: '💻', squash: 0.97, tilt:  0.02, prop: 1, eyeMode: 0, blushAmt: 0.24, wobble: 0.015, speed: 3.0, allowEmotes: true  },
+      approval: { label: 'Approval', status: 'Run npm build?',     emoji: '✋', squash: 1.15, tilt:  0.00, prop: 0, eyeMode: 0, blushAmt: 0.26, wobble: 0.010, speed: 1.8, allowEmotes: true  },
+      coffee:   { label: 'Coffee',   status: 'Coffee break...',    emoji: '',   squash: 1.02, tilt:  0.05, prop: 2, eyeMode: 1, blushAmt: 0.40, wobble: 0.012, speed: 1.4, allowEmotes: false },
+      tea:      { label: 'Tea',      status: 'Sipping matcha...',  emoji: '',   squash: 1.02, tilt: -0.05, prop: 3, eyeMode: 1, blushAmt: 0.40, wobble: 0.012, speed: 1.4, allowEmotes: false },
+      snack:    { label: 'Snack',    status: 'Munching snack!',    emoji: '',   squash: 0.99, tilt:  0.00, prop: 4, eyeMode: 1, blushAmt: 0.46, wobble: 0.022, speed: 5.0, allowEmotes: false },
+      sleeping: { label: 'Sleeping', status: 'Taking a nap...',    emoji: '',   squash: 0.78, tilt:  0.00, prop: 5, eyeMode: 2, blushAmt: 0.36, wobble: 0.014, speed: 0.85,allowEmotes: false },
+    };
+
+    const EMOTE_LIST = ['float', 'jump', 'stretch', 'run', 'morph'];
+    const EMOTE_DUR  = { float: 3.0, jump: 1.45, stretch: 2.3, run: 2.4, morph: 2.8 };
+
+    const VS = `#version 300 es
+      in vec2 aPos;
+      out vec2 vUv;
+      void main() {
+        vUv = aPos * 0.5 + 0.5;
+        gl_Position = vec4(aPos, 0.0, 1.0);
+      }
+    `;
+
+    const FS = `#version 300 es
+      precision highp float;
+      in vec2 vUv;
+      out vec4 fragColor;
+
+      uniform vec2 uRes;
+      uniform float uTime;
+      uniform vec3 uBodyColor;
+      uniform vec3 uEyeColor;
+      uniform vec3 uBlushColor;
+      uniform float uBlushAmt;
+      uniform float uSquash;
+      uniform float uTilt;
+      uniform float uLiftY;     // vertical elevation for float & jump
+      uniform float uRunAmt;    // 0..1 running feet & stride
+      uniform float uMorphAmt;  // 0..1 playful organic clay shape morph
+      uniform float uEyeMode;
+      uniform float uPropMode;
+      uniform float uSnackProgress;
+      uniform float uBlink;
+      uniform float uWobble;
+      uniform float uSpeed;
+
+      float smin(float a, float b, float k) {
+        float h = clamp(0.5 + 0.5 * (b - a) / k, 0.0, 1.0);
+        return mix(b, a, h) - k * h * (1.0 - h);
+      }
+      float hash(vec3 p) {
+        p = fract(p * 0.3183099 + 0.1) * 17.0;
+        return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+      }
+      float noise3(vec3 x) {
+        vec3 i = floor(x), f = fract(x);
+        f = f * f * (3.0 - 2.0 * f);
+        return mix(
+          mix(mix(hash(i + vec3(0,0,0)), hash(i + vec3(1,0,0)), f.x),
+              mix(hash(i + vec3(0,1,0)), hash(i + vec3(1,1,0)), f.x), f.y),
+          mix(mix(hash(i + vec3(0,0,1)), hash(i + vec3(1,0,1)), f.x),
+              mix(hash(i + vec3(0,1,1)), hash(i + vec3(1,1,1)), f.x), f.y),
+          f.z
+        );
+      }
+      mat2 rot(float a) { float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }
+
+      float sdEllipsoid(vec3 p, vec3 r) {
+        float k0 = length(p / r), k1 = length(p / (r * r));
+        return k0 * (k0 - 1.0) / k1;
+      }
+      float sdRoundBox(vec3 p, vec3 b, float r) {
+        vec3 q = abs(p) - b;
+        return length(max(q, 0.0)) + min(max(q.x, max(q.y, q.z)), 0.0) - r;
+      }
+      float sdCylinder(vec3 p, float h, float r) {
+        vec2 d = abs(vec2(length(p.xz), p.y)) - vec2(r, h);
+        return min(max(d.x, d.y), 0.0) + length(max(d, 0.0));
+      }
+      float sdTorus(vec3 p, vec2 t) {
+        vec2 q = vec2(length(p.xy) - t.x, p.z);
+        return length(q) - t.y;
+      }
+      float sdArc3D(vec3 p, float radius, float halfAngle, float thick) {
+        vec2 sc = vec2(sin(halfAngle), cos(halfAngle));
+        vec2 q2 = vec2(abs(p.x), p.y);
+        float d2 = (sc.y * q2.x > sc.x * q2.y)
+          ? length(q2 - sc * radius)
+          : abs(length(q2) - radius);
+        return length(vec2(d2, p.z)) - thick;
+      }
+
+      vec2 opU(vec2 a, vec2 b) { return (a.x < b.x) ? a : b; }
+
+      vec3 toBodySpace(vec3 p) {
+        float runBounce = abs(sin(uTime * 15.0)) * 0.065 * uRunAmt;
+        float runSway   = sin(uTime * 15.0) * 0.09 * uRunAmt;
+        vec3 q = p - vec3(0.0, -0.58 + uLiftY + runBounce, 0.0);
+
+        float breathe = sin(uTime * uSpeed) * uWobble;
+        float sy = uSquash + breathe;
+        float sxz = 1.0 / pow(max(sy, 0.55), 0.34);
+        q.y /= sy;
+        q.xz /= sxz;
+
+        // Slight energetic forward lean when running
+        q.yz = rot(0.14 * uRunAmt) * q.yz;
+        q.xy = rot(uTilt + runSway + sin(uTime * uSpeed * 0.7) * uWobble * 1.3) * q.xy;
+        return q;
+      }
+
+      vec2 mapScene(vec3 p) {
+        vec3 q = toBodySpace(p);
+
+        // Classic chubby mochi-pebble clay silhouette
+        float baseLobe  = sdEllipsoid(q - vec3(0.0, 0.36, 0.0), vec3(0.68, 0.42, 0.62));
+        float cheekL    = sdEllipsoid(q - vec3(-0.30, 0.28, 0.12), vec3(0.38, 0.28, 0.38));
+        float cheekR    = sdEllipsoid(q - vec3( 0.30, 0.28, 0.12), vec3(0.38, 0.28, 0.38));
+        float crownLobe = sdEllipsoid(q - vec3(0.0, 0.67, -0.02), vec3(0.54, 0.45, 0.52));
+
+        float clay = smin(smin(smin(baseLobe, crownLobe, 0.34), cheekL, 0.26), cheekR, 0.26);
+
+        // Playful Clay Morph form! (morphs into a cute soft 3-lobed cloud/sprout clay creature!)
+        if (uMorphAmt > 0.005) {
+          float earL = sdEllipsoid(q - vec3(-0.34, 0.92, -0.02), vec3(0.22, 0.28, 0.22));
+          float earR = sdEllipsoid(q - vec3( 0.34, 0.92, -0.02), vec3(0.22, 0.28, 0.22));
+          float cloudBody = smin(smin(clay, earL, 0.20), earR, 0.20);
+          float jellyWave = sin(q.y * 5.0 - uTime * 5.0) * 0.032;
+          clay = mix(clay, cloudBody + jellyWave, uMorphAmt);
+        }
+
+        // Keep bottom soft and flat when grounded, rounder when floating/jumping!
+        float groundFlat = mix(0.15, 0.45, clamp(uLiftY * 3.0, 0.0, 1.0));
+        clay = -smin(-clay, (q.y - 0.03), groundFlat);
+
+        // Cute little clay running feet when doing zoomies!
+        if (uRunAmt > 0.02) {
+          float stepL = sin(uTime * 15.0);
+          float stepR = -stepL;
+          float footL = sdEllipsoid(q - vec3(-0.24, 0.04 + max(0.0, stepL) * 0.12, stepL * 0.16), vec3(0.11, 0.08, 0.14));
+          float footR = sdEllipsoid(q - vec3( 0.24, 0.04 + max(0.0, stepR) * 0.12, stepR * 0.16), vec3(0.11, 0.08, 0.14));
+          clay = smin(clay, mix(clay, min(footL, footR), uRunAmt), 0.08);
+        }
+
+        // Cute clay hands smoothly sculpted onto Pebble
+        if (uPropMode > 0.5 && uPropMode < 1.5) {
+          float speedMult = 11.0 + uRunAmt * 8.0;
+          float tapL = max(0.0, sin(uTime * speedMult)) * 0.045;
+          float tapR = max(0.0, sin(uTime * speedMult + 3.14159)) * 0.045;
+          clay = smin(clay, sdEllipsoid(q - vec3(-0.20, 0.24 + tapL, 0.64), vec3(0.105, 0.078, 0.12)), 0.09);
+          clay = smin(clay, sdEllipsoid(q - vec3( 0.20, 0.24 + tapR, 0.64), vec3(0.105, 0.078, 0.12)), 0.09);
+        } else if (uPropMode >= 1.5 && uPropMode < 3.5) {
+          float lift = (0.5 + 0.5 * sin(uTime * 1.9)) * 0.075;
+          clay = smin(clay, sdEllipsoid(q - vec3(-0.21, 0.30 + lift, 0.66), vec3(0.105, 0.082, 0.105)), 0.08);
+          clay = smin(clay, sdEllipsoid(q - vec3( 0.21, 0.30 + lift, 0.66), vec3(0.105, 0.082, 0.105)), 0.08);
+        } else if (uPropMode >= 3.5 && uPropMode < 4.5) {
+          float munch = sin(uTime * 8.5) * 0.028;
+          clay = smin(clay, sdEllipsoid(q - vec3(-0.17, 0.34 + munch, 0.66), vec3(0.105, 0.082, 0.105)), 0.08);
+          clay = smin(clay, sdEllipsoid(q - vec3( 0.17, 0.34 + munch, 0.66), vec3(0.105, 0.082, 0.105)), 0.08);
+        } else if (uPropMode >= 4.5) {
+          clay = smin(clay, sdEllipsoid(q - vec3(-0.22, 0.11, 0.62), vec3(0.105, 0.068, 0.115)), 0.09);
+          clay = smin(clay, sdEllipsoid(q - vec3( 0.22, 0.11, 0.62), vec3(0.105, 0.068, 0.115)), 0.09);
+        }
+
+        // Symmetrical eye coordinates + mask clay dimples around eyes
+        vec3 ep = vec3(abs(q.x), q.y, q.z);
+        vec3 eyeCenter = vec3(0.235, 0.56, 0.558);
+        float eyeMask = smoothstep(0.15, 0.38, length(ep - eyeCenter));
+        clay += (noise3(q * 2.6 + vec3(1.2, 0.4, 2.1)) - 0.5) * 0.017 * eyeMask;
+        clay += (noise3(q * 24.0) - 0.5) * 0.0028;
+
+        // Happy eyes also kick in during playful float/jump/morph!
+        float effectiveEyeMode = uEyeMode;
+        if (effectiveEyeMode < 0.5 && (uLiftY > 0.14 || uMorphAmt > 0.45)) {
+          effectiveEyeMode = 1.0;
+        }
+
+        if (effectiveEyeMode < 0.5) {
+          float socket = sdEllipsoid(ep - (eyeCenter + vec3(0.0, 0.0, 0.02)), vec3(0.098, 0.114, 0.065));
+          clay = -smin(-clay, socket, 0.025);
+        }
+
+        vec2 res = vec2(clay, 1.0);
+
+        float eyeDist;
+        if (effectiveEyeMode > 1.5) {
+          vec3 sp = ep - vec3(0.235, 0.555, 0.575);
+          sp.y = -sp.y;
+          eyeDist = sdArc3D(sp, 0.088, 1.12, 0.023);
+        } else if (effectiveEyeMode > 0.5) {
+          eyeDist = sdArc3D(ep - vec3(0.235, 0.505, 0.575), 0.088, 1.12, 0.023);
+        } else {
+          eyeDist = sdEllipsoid(ep - eyeCenter, vec3(0.078, 0.096 * uBlink, 0.072));
+        }
+        res = opU(res, vec2(eyeDist, 2.0));
+
+        if (uPropMode >= 3.5 && uPropMode < 4.5) {
+          float chomp = 0.55 + 0.45 * sin(uTime * 11.0);
+          res = opU(res, vec2(sdEllipsoid(q - vec3(0.0, 0.46, 0.605), vec3(0.044, 0.032 * chomp, 0.025)), 2.0));
+        }
+
+        // --- PROPS (laptop hovers subtly with Pebble if he floats while working!) ---
+        vec3 pw = p - vec3(0.0, -0.58 + uLiftY * 0.45, 0.0);
+
+        if (uPropMode > 0.5 && uPropMode < 1.5) {
+          vec3 lp = pw - vec3(0.0, 0.05, 0.84);
+          float baseDeck = sdRoundBox(lp, vec3(0.32, 0.022, 0.19), 0.018);
+          vec3 lidP = lp - vec3(0.0, 0.14, 0.17);
+          lidP.yz = rot(-0.30) * lidP.yz;
+          float lidShell = sdRoundBox(lidP, vec3(0.32, 0.15, 0.015), 0.018);
+          float emblem = sdEllipsoid(lidP - vec3(0.0, 0.0, 0.019), vec3(0.045, 0.036, 0.010));
+          res = opU(res, vec2(min(baseDeck, lidShell), 3.0));
+          res = opU(res, vec2(emblem, 4.0));
+        } else if (uPropMode >= 1.5 && uPropMode < 3.5) {
+          float sip = 0.5 + 0.5 * sin(uTime * 1.9);
+          vec3 mp = pw - vec3(0.0, 0.29 + sip * 0.075, 0.76);
+          mp.yz = rot(sip * 0.22) * mp.yz;
+          float outerMug = sdCylinder(mp, 0.135, 0.138) - 0.018;
+          float innerCut = sdCylinder(mp - vec3(0.0, 0.06, 0.0), 0.125, 0.106);
+          float mug = smin(max(outerMug, -innerCut), sdTorus(mp - vec3(0.148, 0.0, 0.0), vec2(0.068, 0.022)), 0.02);
+          res = opU(res, vec2(mug, 5.0));
+          res = opU(res, vec2(sdCylinder(mp - vec3(0.0, 0.08, 0.0), 0.02, 0.108), 6.0));
+        } else if (uPropMode >= 3.5 && uPropMode < 4.5) {
+          float munch = sin(uTime * 8.5) * 0.028;
+          float sc = mix(1.0, 0.44, uSnackProgress);
+          vec3 cp = (pw - vec3(0.0, 0.35 + munch, 0.76)) / sc;
+          cp.yz = rot(0.32) * cp.yz;
+          float cookie = sdEllipsoid(cp, vec3(0.168, 0.158, 0.052)) * sc;
+          if (uSnackProgress > 0.25) {
+            cookie = max(cookie, -(length(cp - vec3(0.10, 0.10, 0.0)) - 0.105) * sc);
+          }
+          float chips = min(
+            min(length(cp - vec3(-0.055,  0.04, 0.046)) - 0.025, length(cp - vec3( 0.05, -0.05, 0.046)) - 0.023),
+            min(length(cp - vec3(-0.02,  -0.07, 0.044)) - 0.021, length(cp - vec3( 0.04,  0.06, 0.044)) - 0.021)
+          ) * sc;
+          res = opU(res, vec2(cookie, 7.0));
+          res = opU(res, vec2(chips, 8.0));
+        }
+
+        return res;
+      }
+
+      vec3 calcNormal(vec3 p) {
+        const float h = 0.0020;
+        const vec2 k = vec2(1.0, -1.0);
+        return normalize(
+          k.xyy * mapScene(p + k.xyy * h).x +
+          k.yyx * mapScene(p + k.yyx * h).x +
+          k.yxy * mapScene(p + k.yxy * h).x +
+          k.xxx * mapScene(p + k.xxx * h).x
+        );
+      }
+
+      float calcAO(vec3 pos, vec3 nor) {
+        float occ = 0.0, sca = 1.0;
+        for (int i = 0; i < 5; i++) {
+          float h = 0.02 + 0.085 * float(i) / 4.0;
+          occ += (h - mapScene(pos + h * nor).x) * sca;
+          sca *= 0.85;
+        }
+        return clamp(1.0 - 2.35 * occ, 0.20, 1.0);
+      }
+
+      void main() {
+        vec2 uv = (gl_FragCoord.xy - 0.5 * uRes) / uRes.y;
+
+        // Slightly taller headroom so Pebble never clips when jumping, floating, or stretching!
+        vec3 ro = vec3(0.0, 0.30, 3.72);
+        vec3 ta = vec3(0.0, 0.04, 0.08);
+        vec3 ww = normalize(ta - ro);
+        vec3 uu = normalize(cross(ww, vec3(0.0, 1.0, 0.0)));
+        vec3 vv = cross(uu, ww);
+        vec3 rd = normalize(uv.x * uu + uv.y * vv + 1.80 * ww);
+
+        float t = 0.0, mat = 0.0;
+        for (int i = 0; i < 76; i++) {
+          vec3 p = ro + rd * t;
+          vec2 res = mapScene(p);
+          if (res.x < 0.0016) { mat = res.y; break; }
+          if (t > 6.8) break;
+          t += res.x * 0.86;
+        }
+
+        // Ground shadow shrinks and softens naturally when Pebble floats or jumps!
+        float planeT = (-0.58 - ro.y) / rd.y;
+        float shadowAlpha = 0.0;
+        if (planeT > 0.0 && rd.y < -0.001) {
+          vec3 gp = ro + rd * planeT;
+          bool hasFrontProp = (uPropMode > 0.5 && uPropMode < 4.5);
+          float liftScale = 1.0 - clamp(uLiftY * 0.75, 0.0, 0.45);
+          float d = length((gp.xz - vec2(0.0, hasFrontProp ? 0.20 : 0.02)) * vec2(0.95, 1.15));
+          float rShadow = ((hasFrontProp ? 1.08 : 0.88) * liftScale) / pow(max(uSquash, 0.60), 0.34);
+          shadowAlpha = smoothstep(rShadow, 0.14, d) * (0.40 * liftScale);
+        }
+
+        if (mat < 0.5) {
+          fragColor = vec4(0.0, 0.0, 0.0, shadowAlpha);
+          return;
+        }
+
+        vec3 p = ro + rd * t;
+        vec3 n = calcNormal(p);
+        float ao = calcAO(p, n);
+
+        vec3 keyDir  = normalize(vec3(-0.55, 0.82, 0.72));
+        vec3 fillDir = normalize(vec3( 0.75, 0.25, 0.45));
+        vec3 rimDir  = normalize(vec3( 0.0,  0.65, -0.8));
+
+        float keyDiff  = clamp((dot(n, keyDir)  + 0.30) / 1.30, 0.0, 1.0);
+        float fillDiff = clamp((dot(n, fillDir) + 0.22) / 1.22, 0.0, 1.0);
+        float hemi     = 0.5 + 0.5 * n.y;
+        float rim      = pow(clamp(1.0 - max(dot(n, -rd), 0.0), 0.0, 1.0), 3.4) * max(dot(n, rimDir) + 0.4, 0.0);
+
+        vec3 albedo = uBodyColor;
+        if (mat > 1.5 && mat < 2.5) albedo = uEyeColor;
+        else if (mat > 2.5 && mat < 3.5) albedo = vec3(0.24, 0.26, 0.29);
+        else if (mat > 3.5 && mat < 4.5) albedo = vec3(0.55, 0.57, 0.60);
+        else if (mat > 4.5 && mat < 5.5) albedo = vec3(0.86, 0.83, 0.78);
+        else if (mat > 5.5 && mat < 6.5) albedo = (uPropMode > 2.5) ? vec3(0.32, 0.50, 0.25) : vec3(0.18, 0.11, 0.07);
+        else if (mat > 6.5 && mat < 7.5) albedo = vec3(0.76, 0.54, 0.34);
+        else if (mat > 7.5)              albedo = vec3(0.14, 0.09, 0.06);
+
+        if (mat < 1.5) {
+          vec3 qb = toBodySpace(p);
+          vec3 bp = vec3(abs(qb.x), qb.y, qb.z);
+          float cheekDist = length((bp - vec3(0.34, 0.41, 0.52)) * vec3(0.85, 1.25, 1.0));
+          float blushBoost = uBlushAmt + uRunAmt * 0.18 + uMorphAmt * 0.14;
+          albedo = mix(albedo, uBlushColor, smoothstep(0.18, 0.03, cheekDist) * blushBoost);
+          albedo *= (1.0 + (noise3(p * 6.0) - 0.5) * 0.028);
+        }
+
+        vec3 col = albedo * (
+          vec3(0.97, 0.95, 0.92) * keyDiff * 0.78 +
+          vec3(0.76, 0.80, 0.86) * fillDiff * 0.20 +
+          vec3(0.28, 0.30, 0.33) * hemi * 0.28
+        );
+
+        vec3 hKey = normalize(keyDir - rd);
+        if (mat > 1.5 && mat < 2.5) {
+          col += vec3(pow(max(dot(n, hKey), 0.0), 18.0) * 0.09);
+        } else if (mat > 5.5 && mat < 6.5) {
+          col += vec3(pow(max(dot(n, hKey), 0.0), 32.0) * 0.14);
+        } else {
+          col += vec3(pow(max(dot(n, hKey), 0.0), 8.0) * 0.035) + albedo * rim * 0.06;
+        }
+
+        col *= ao;
+        col = pow(clamp(col, 0.0, 1.0), vec3(1.0 / 2.15));
+        fragColor = vec4(col, 1.0);
+      }
+    `;
+
+    function createRenderer(canvas) {
+      const gl = canvas.getContext('webgl2', { alpha: true, antialias: true, premultipliedAlpha: false });
+      if (!gl) return null;
+      const compile = (type, src) => {
+        const s = gl.createShader(type);
+        gl.shaderSource(s, src);
+        gl.compileShader(s);
+        return s;
+      };
+      const prog = gl.createProgram();
+      gl.attachShader(prog, compile(gl.VERTEX_SHADER, VS));
+      gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, FS));
+      gl.linkProgram(prog);
+
+      const buf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, -1,1, 1,-1, 1,1]), gl.STATIC_DRAW);
+      const loc = gl.getAttribLocation(prog, 'aPos');
+      gl.enableVertexAttribArray(loc);
+      gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+
+      const u = {
+        res: gl.getUniformLocation(prog, 'uRes'),
+        time: gl.getUniformLocation(prog, 'uTime'),
+        body: gl.getUniformLocation(prog, 'uBodyColor'),
+        eye: gl.getUniformLocation(prog, 'uEyeColor'),
+        blush: gl.getUniformLocation(prog, 'uBlushColor'),
+        blushAmt: gl.getUniformLocation(prog, 'uBlushAmt'),
+        squash: gl.getUniformLocation(prog, 'uSquash'),
+        tilt: gl.getUniformLocation(prog, 'uTilt'),
+        liftY: gl.getUniformLocation(prog, 'uLiftY'),
+        runAmt: gl.getUniformLocation(prog, 'uRunAmt'),
+        morphAmt: gl.getUniformLocation(prog, 'uMorphAmt'),
+        eyeMode: gl.getUniformLocation(prog, 'uEyeMode'),
+        propMode: gl.getUniformLocation(prog, 'uPropMode'),
+        snackProg: gl.getUniformLocation(prog, 'uSnackProgress'),
+        blink: gl.getUniformLocation(prog, 'uBlink'),
+        wobble: gl.getUniformLocation(prog, 'uWobble'),
+        speed: gl.getUniformLocation(prog, 'uSpeed'),
+      };
+
+      return {
+        render(t, st) {
+          gl.viewport(0, 0, canvas.width, canvas.height);
+          gl.clearColor(0, 0, 0, 0);
+          gl.clear(gl.COLOR_BUFFER_BIT);
+          gl.useProgram(prog);
+          gl.uniform2f(u.res, canvas.width, canvas.height);
+          gl.uniform1f(u.time, t);
+          gl.uniform3fv(u.body, st.body);
+          gl.uniform3fv(u.eye, st.eye);
+          gl.uniform3fv(u.blush, st.blush);
+          gl.uniform1f(u.blushAmt, st.blushAmt);
+          gl.uniform1f(u.squash, st.squash);
+          gl.uniform1f(u.tilt, st.tilt);
+          gl.uniform1f(u.liftY, st.liftY);
+          gl.uniform1f(u.runAmt, st.runAmt);
+          gl.uniform1f(u.morphAmt, st.morphAmt);
+          gl.uniform1f(u.eyeMode, st.eyeMode);
+          gl.uniform1f(u.propMode, st.propMode);
+          gl.uniform1f(u.snackProg, st.snackProg);
+          gl.uniform1f(u.blink, st.blink);
+          gl.uniform1f(u.wobble, st.wobble);
+          gl.uniform1f(u.speed, st.speed);
+          gl.drawArrays(gl.TRIANGLES, 0, 6);
+        }
+      };
+    }
+
+    const cardRenderer = createRenderer(document.getElementById('cardCanvas'));
+    const pillRenderer = createRenderer(document.getElementById('pillCanvas'));
+
+    let activeState = 'editing';
+    let activeTheme = 'ivory';
+    let idleTimer = null;
+    let treatTimer = null;
+    let snackStart = 0;
+
+    // Autonomous emote state (paused automatically during sleeping, coffee, tea, snack!)
+    let activeEmote = null;
+    let emoteStart = 0;
+    let nextAutoEmote = performance.now() + 4500;
+
+    const cur = {
+      body: [...THEMES.ivory.body],
+      eye: [...THEMES.ivory.eye],
+      blush: [...THEMES.ivory.blush],
+      blushAmt: STATES.editing.blushAmt,
+      squash: STATES.editing.squash,
+      tilt: STATES.editing.tilt,
+      liftY: 0,
+      runAmt: 0,
+      morphAmt: 0,
+      eyeMode: STATES.editing.eyeMode,
+      propMode: STATES.editing.prop,
+      snackProg: 0,
+      wobble: STATES.editing.wobble,
+      speed: STATES.editing.speed,
+      blink: 1.0,
+    };
+
+    function renderControls() {
+      const icons = { idle: '', thinking: '💭 ', editing: '💻 ', approval: '✋ ', coffee: '☕️ ', tea: '🍵 ', snack: '🍪 ', sleeping: '💤 ' };
+      document.getElementById('stateButtons').innerHTML = Object.entries(STATES).map(([k, s]) =>
+        `<button class="chip ${k === activeState ? 'active' : ''}" onclick="setState('${k}')">${icons[k]}${s.label}</button>`
+      ).join('');
+
+      document.getElementById('themeSwatches').innerHTML = Object.entries(THEMES).map(([k, th]) =>
+        `<button class="swatch ${k === activeTheme ? 'active' : ''}" style="background:${th.swatch}" title="${th.name}" onclick="setTheme('${k}')"></button>`
+      ).join('');
+    }
+
+    function triggerEmote(name) {
+      if (!STATES[activeState].allowEmotes) {
+        document.getElementById('idleCountdown').textContent = 'Shhh — Pebble pauses tricks while drinking, snacking, or napping ◡̈';
+        return;
+      }
+      activeEmote = name;
+      emoteStart = performance.now();
+      nextAutoEmote = emoteStart + (EMOTE_DUR[name] * 1000) + 4500 + Math.random() * 3500;
+      const labels = {
+        float: '🎈 Pebble is floating (Antigravity mode!)',
+        jump: '🦘 Boing!! Little clay hop!',
+        stretch: '🧘 Big cozy clay stretch~',
+        run: '🏃 Pebble got the zoomies!!',
+        morph: '🫠 Pebble morphed into a cute clay cloud-bunny!',
+      };
+      document.getElementById('idleCountdown').textContent = labels[name];
+    }
+
+    function giveTreat(kind) {
+      const prevState = !STATES[activeState].allowEmotes ? 'idle' : activeState;
+      clearTimeout(treatTimer);
+      activeEmote = null;
+      snackStart = performance.now();
+      setState(kind);
+      document.getElementById('idleCountdown').textContent =
+        kind === 'snack' ? 'Pebble loves the cookie!! 🍪' :
+        kind === 'coffee' ? 'Pebble is recharging with espresso ☕️' :
+        'Pebble is vibing with warm matcha 🍵';
+
+      treatTimer = setTimeout(() => setState(prevState), 6000);
+    }
+
+    function setState(next) {
+      activeState = next;
+      if (!STATES[next].allowEmotes) activeEmote = null;
+      if (next === 'snack') snackStart = performance.now();
+      document.getElementById('pillLabel').textContent = STATES[next].status;
+      document.getElementById('cardStatus').textContent = STATES[next].status;
+
+      const em = document.getElementById('thoughtEmoji');
+      em.textContent = STATES[next].emoji;
+      em.style.opacity = STATES[next].emoji ? '0.94' : '0';
+      em.style.transform = next === 'thinking' ? 'translate(26px, 4px)' : 'translate(-50%, 0px)';
+
+      document.getElementById('zzzWrap').classList.toggle('show', next === 'sleeping');
+      document.getElementById('steamWrap').classList.toggle('show', next === 'coffee' || next === 'tea');
+      renderControls();
+
+      clearTimeout(idleTimer);
+      const hint = document.getElementById('idleCountdown');
+      if (next === 'idle') {
+        hint.textContent = 'Pebble is idle — plays random tricks, then naps or grabs tea after 14s';
+        idleTimer = setTimeout(() => {
+          const roll = Math.random();
+          if (roll < 0.32) giveTreat('tea');
+          else if (roll < 0.56) giveTreat('coffee');
+          else setState('sleeping');
+        }, 14000);
+      } else if (next === 'sleeping') {
+        hint.textContent = 'Pebble is napping peacefully (no tricks while sleeping 💤)';
+      } else if (next === 'editing') {
+        hint.textContent = 'Pebble is typing — and will still randomly float, stretch, or hop!';
+      } else if (!STATES[next].allowEmotes) {
+        hint.textContent = 'Cozy break mode — autonomous tricks paused ◡̈';
+      } else {
+        hint.textContent = 'Tap any emote button or wait ~5s to watch Pebble animate on his own!';
+      }
+    }
+
+    function setTheme(next) {
+      activeTheme = next;
+      renderControls();
+    }
+
+    document.getElementById('cardWrap').addEventListener('click', () => {
+      if (activeState === 'sleeping') setState('idle');
+      else if (STATES[activeState].allowEmotes) triggerEmote('jump');
+    });
+    document.getElementById('pillToggle').addEventListener('click', () => {
+      if (activeState === 'sleeping') setState('idle');
+    });
+    document.getElementById('msgInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && e.target.value.trim()) {
+        setState('thinking');
+        e.target.value = '';
+      }
+    });
+
+    renderControls();
+    setState('editing');
+
+    const start = performance.now();
+    let nextBlink = start + 2800;
+
+    function loop(now) {
+      const t = (now - start) / 1000;
+      const tgt = STATES[activeState];
+      const th = THEMES[activeTheme];
+      const e = 0.085;
+
+      // Autonomous emote scheduler (strictly only when allowEmotes === true)
+      if (tgt.allowEmotes && !activeEmote && now >= nextAutoEmote) {
+        const pick = EMOTE_LIST[Math.floor(Math.random() * EMOTE_LIST.length)];
+        triggerEmote(pick);
+      }
+
+      // Compute emote modifiers
+      let emoteSquash = 0, emoteTilt = 0, tgtLiftY = 0, tgtRun = 0, tgtMorph = 0;
+      if (activeEmote && tgt.allowEmotes) {
+        const dur = EMOTE_DUR[activeEmote];
+        const p = (now - emoteStart) / (dur * 1000);
+        if (p >= 1.0) {
+          activeEmote = null;
+        } else if (activeEmote === 'float') {
+          const env = Math.sin(p * Math.PI);
+          tgtLiftY = env * (0.34 + Math.sin(p * Math.PI * 3.0) * 0.05);
+          emoteTilt = Math.sin(p * Math.PI * 2.0) * 0.10 * env;
+          emoteSquash = 0.06 * env;
+        } else if (activeEmote === 'jump') {
+          if (p < 0.18) {
+            emoteSquash = -0.18 * Math.sin((p / 0.18) * Math.PI); // wind-up squish
+          } else if (p < 0.78) {
+            const jp = (p - 0.18) / 0.60;
+            tgtLiftY = Math.sin(jp * Math.PI) * 0.44;
+            emoteSquash = 0.16 * Math.sin(jp * Math.PI);
+          } else {
+            const lp = (p - 0.78) / 0.22;
+            emoteSquash = -0.15 * Math.sin(lp * Math.PI); // landing squish
+          }
+        } else if (activeEmote === 'stretch') {
+          const env = Math.sin(p * Math.PI);
+          emoteSquash = 0.30 * Math.pow(env, 0.75);
+          emoteTilt = Math.sin(p * Math.PI * 2.0) * 0.08;
+        } else if (activeEmote === 'run') {
+          tgtRun = Math.sin(p * Math.PI);
+        } else if (activeEmote === 'morph') {
+          tgtMorph = Math.sin(p * Math.PI);
+          emoteTilt = Math.sin(p * Math.PI * 2.0) * 0.12;
+        }
+      }
+
+      for (let i = 0; i < 3; i++) {
+        cur.body[i]  += (th.body[i]  - cur.body[i])  * 0.1;
+        cur.eye[i]   += (th.eye[i]   - cur.eye[i])   * 0.1;
+        cur.blush[i] += (th.blush[i] - cur.blush[i]) * 0.1;
+      }
+      cur.blushAmt += (tgt.blushAmt - cur.blushAmt) * e;
+      cur.squash   += ((tgt.squash + emoteSquash) - cur.squash) * 0.14;
+      cur.tilt     += ((tgt.tilt + emoteTilt) - cur.tilt) * 0.12;
+      cur.liftY    += (tgtLiftY - cur.liftY) * 0.18;
+      cur.runAmt   += (tgtRun   - cur.runAmt) * 0.16;
+      cur.morphAmt += (tgtMorph - cur.morphAmt) * 0.12;
+      cur.wobble   += (tgt.wobble - cur.wobble) * e;
+      cur.speed    += (tgt.speed  - cur.speed)  * e;
+      cur.eyeMode  = tgt.eyeMode;
+      cur.propMode = tgt.prop;
+
+      cur.snackProg = (activeState === 'snack')
+        ? Math.min(1.0, (now - snackStart) / 5500)
+        : 0.0;
+
+      let blink = 1.0;
+      if (tgt.eyeMode === 0) {
+        const d = now - nextBlink;
+        if (d >= 0 && d < 150) blink = Math.max(0.08, Math.abs(Math.cos((d / 150) * Math.PI)));
+        else if (d >= 150) nextBlink = now + 2600 + Math.random() * 3400;
+      }
+      cur.blink = blink;
+
+      if (cardRenderer) cardRenderer.render(t, cur);
+      if (pillRenderer) pillRenderer.render(t, cur);
+
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
