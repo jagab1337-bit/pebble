@@ -367,13 +367,18 @@ export const Pebble3D: React.FC<Pebble3DProps> = ({
   className = '',
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const targetRef = useRef({ state, gem, autonomousEmotes, snackStart: performance.now() });
-  if (targetRef.current.state !== state && state === 'snack') {
-    targetRef.current.snackStart = performance.now();
-  }
-  targetRef.current.state = state;
-  targetRef.current.gem = gem;
-  targetRef.current.autonomousEmotes = autonomousEmotes;
+  const targetRef = useRef({ state, gem, autonomousEmotes, snackStart: 0 });
+  const prevStateRef = useRef<PebbleState>(state);
+
+  useEffect(() => {
+    if (prevStateRef.current !== state && state === 'snack') {
+      targetRef.current.snackStart = performance.now();
+    }
+    prevStateRef.current = state;
+    targetRef.current.state = state;
+    targetRef.current.gem = gem;
+    targetRef.current.autonomousEmotes = autonomousEmotes;
+  }, [state, gem, autonomousEmotes]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -381,21 +386,56 @@ export const Pebble3D: React.FC<Pebble3DProps> = ({
     const gl = canvas.getContext('webgl2', { alpha: true, antialias: true, premultipliedAlpha: true });
     if (!gl) return;
 
-    const compile = (type: number, src: string) => {
-      const s = gl.createShader(type)!;
+    const compile = (type: number, src: string): WebGLShader | null => {
+      const s = gl.createShader(type);
+      if (!s) return null;
       gl.shaderSource(s, src);
       gl.compileShader(s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+        gl.deleteShader(s);
+        return null;
+      }
       return s;
     };
-    const prog = gl.createProgram()!;
-    gl.attachShader(prog, compile(gl.VERTEX_SHADER, VS));
-    gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, FS));
+
+    const vs = compile(gl.VERTEX_SHADER, VS);
+    const fs = compile(gl.FRAGMENT_SHADER, FS);
+    if (!vs || !fs) {
+      if (vs) gl.deleteShader(vs);
+      if (fs) gl.deleteShader(fs);
+      return;
+    }
+
+    const prog = gl.createProgram();
+    if (!prog) {
+      gl.deleteShader(vs);
+      gl.deleteShader(fs);
+      return;
+    }
+    gl.attachShader(prog, vs);
+    gl.attachShader(prog, fs);
     gl.linkProgram(prog);
+    gl.deleteShader(vs);
+    gl.deleteShader(fs);
+
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+      gl.deleteProgram(prog);
+      return;
+    }
 
     const buf = gl.createBuffer();
+    if (!buf) {
+      gl.deleteProgram(prog);
+      return;
+    }
     gl.bindBuffer(gl.ARRAY_BUFFER, buf);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]), gl.STATIC_DRAW);
     const loc = gl.getAttribLocation(prog, 'aPos');
+    if (loc < 0) {
+      gl.deleteBuffer(buf);
+      gl.deleteProgram(prog);
+      return;
+    }
     gl.enableVertexAttribArray(loc);
     gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
 
@@ -421,7 +461,8 @@ export const Pebble3D: React.FC<Pebble3DProps> = ({
       speed: gl.getUniformLocation(prog, 'uSpeed'),
     };
 
-    const g0 = GEMS[gem];
+    const g0 = GEMS[targetRef.current.gem] ?? GEMS.aquamarine;
+    const s0 = STATES[targetRef.current.state] ?? STATES.idle;
     const cur = {
       body: [...g0.body],
       glow: [...g0.glow],
@@ -432,20 +473,45 @@ export const Pebble3D: React.FC<Pebble3DProps> = ({
       liftY: 0,
       runAmt: 0,
       morphAmt: 0,
-      ...STATES[state],
+      ...s0,
     };
 
     const start = performance.now();
+    if (targetRef.current.state === 'snack' && targetRef.current.snackStart === 0) {
+      targetRef.current.snackStart = start;
+    }
+    let lastNow = start;
     let nextBlink = start + 2800;
     let activeEmote: PebbleEmote | null = null;
     let emoteStart = 0;
     let nextAutoEmote = start + 4500;
     let rafId = 0;
+    let contextLost = false;
+
+    const handleContextLost = (event: Event) => {
+      event.preventDefault();
+      contextLost = true;
+    };
+    const handleContextRestored = () => {
+      contextLost = false;
+    };
+    canvas.addEventListener('webglcontextlost', handleContextLost);
+    canvas.addEventListener('webglcontextrestored', handleContextRestored);
+
+    const damp = (alpha: number, dt: number) => 1 - Math.pow(1 - alpha, Math.min(dt, 0.1) * 60);
 
     const tick = (now: number) => {
+      const dt = Math.max(0.001, (now - lastNow) / 1000);
+      lastNow = now;
+
+      if (contextLost || gl.isContextLost()) {
+        rafId = requestAnimationFrame(tick);
+        return;
+      }
+
       const t = (now - start) / 1000;
-      const st = STATES[targetRef.current.state];
-      const th = GEMS[targetRef.current.gem];
+      const st = STATES[targetRef.current.state] ?? STATES.idle;
+      const th = GEMS[targetRef.current.gem] ?? GEMS.aquamarine;
 
       if (!st.allowEmotes) activeEmote = null;
       else if (targetRef.current.autonomousEmotes && !activeEmote && now >= nextAutoEmote) {
@@ -456,7 +522,7 @@ export const Pebble3D: React.FC<Pebble3DProps> = ({
 
       let emoteSquash = 0, emoteTilt = 0, tgtLiftY = 0, tgtRun = 0, tgtMorph = 0;
       if (activeEmote && st.allowEmotes) {
-        const p = (now - emoteStart) / (EMOTE_DUR[activeEmote] * 1000);
+        const p = Math.max(0, (now - emoteStart) / (EMOTE_DUR[activeEmote] * 1000));
         if (p >= 1.0) activeEmote = null;
         else if (activeEmote === 'float') {
           const env = Math.sin(p * Math.PI);
@@ -471,7 +537,7 @@ export const Pebble3D: React.FC<Pebble3DProps> = ({
             emoteSquash = 0.16 * Math.sin(jp * Math.PI);
           } else emoteSquash = -0.15 * Math.sin(((p - 0.78) / 0.22) * Math.PI);
         } else if (activeEmote === 'stretch') {
-          emoteSquash = 0.30 * Math.pow(Math.sin(p * Math.PI), 0.75);
+          emoteSquash = 0.30 * Math.pow(Math.max(0, Math.sin(p * Math.PI)), 0.75);
           emoteTilt = Math.sin(p * Math.PI * 2.0) * 0.08;
         } else if (activeEmote === 'run') {
           tgtRun = Math.sin(p * Math.PI);
@@ -481,21 +547,28 @@ export const Pebble3D: React.FC<Pebble3DProps> = ({
         }
       }
 
+      const dColor = damp(0.1, dt);
+      const dSquash = damp(0.14, dt);
+      const dTilt = damp(0.12, dt);
+      const dLift = damp(0.18, dt);
+      const dRun = damp(0.16, dt);
+      const dBase = damp(0.085, dt);
+
       for (let i = 0; i < 3; i++) {
-        cur.body[i]    += (th.body[i]    - cur.body[i])    * 0.1;
-        cur.glow[i]    += (th.glow[i]    - cur.glow[i])    * 0.1;
-        cur.caustic[i] += (th.caustic[i] - cur.caustic[i]) * 0.1;
-        cur.eye[i]     += (th.eye[i]     - cur.eye[i])     * 0.1;
+        cur.body[i]    += (th.body[i]    - cur.body[i])    * dColor;
+        cur.glow[i]    += (th.glow[i]    - cur.glow[i])    * dColor;
+        cur.caustic[i] += (th.caustic[i] - cur.caustic[i]) * dColor;
+        cur.eye[i]     += (th.eye[i]     - cur.eye[i])     * dColor;
       }
-      cur.clarity  += (th.clarity  - cur.clarity)  * 0.1;
-      cur.opalFire += (th.opalFire - cur.opalFire) * 0.1;
-      cur.squash   += (st.squash + emoteSquash - cur.squash) * 0.14;
-      cur.tilt     += (st.tilt + emoteTilt - cur.tilt) * 0.12;
-      cur.liftY    += (tgtLiftY - cur.liftY) * 0.18;
-      cur.runAmt   += (tgtRun - cur.runAmt) * 0.16;
-      cur.morphAmt += (tgtMorph - cur.morphAmt) * 0.12;
-      cur.wobble   += (st.wobble - cur.wobble) * 0.085;
-      cur.speed    += (st.speed - cur.speed) * 0.085;
+      cur.clarity  += (th.clarity  - cur.clarity)  * dColor;
+      cur.opalFire += (th.opalFire - cur.opalFire) * dColor;
+      cur.squash   += (st.squash + emoteSquash - cur.squash) * dSquash;
+      cur.tilt     += (st.tilt + emoteTilt - cur.tilt) * dTilt;
+      cur.liftY    += (tgtLiftY - cur.liftY) * dLift;
+      cur.runAmt   += (tgtRun - cur.runAmt) * dRun;
+      cur.morphAmt += (tgtMorph - cur.morphAmt) * dTilt;
+      cur.wobble   += (st.wobble - cur.wobble) * dBase;
+      cur.speed    += (st.speed - cur.speed) * dBase;
 
       const snackProg =
         targetRef.current.state === 'snack'
@@ -537,14 +610,32 @@ export const Pebble3D: React.FC<Pebble3DProps> = ({
     };
 
     rafId = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(rafId);
+    return () => {
+      cancelAnimationFrame(rafId);
+      canvas.removeEventListener('webglcontextlost', handleContextLost);
+      canvas.removeEventListener('webglcontextrestored', handleContextRestored);
+      gl.deleteBuffer(buf);
+      gl.deleteProgram(prog);
+    };
   }, []);
 
-  const emoji = STATES[state].emoji;
+  const emoji = (STATES[state] ?? STATES.idle).emoji;
 
   return (
     <div
       onClick={onClick}
+      role={onClick ? 'button' : undefined}
+      tabIndex={onClick ? 0 : undefined}
+      onKeyDown={
+        onClick
+          ? (e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                onClick();
+              }
+            }
+          : undefined
+      }
       className={className}
       style={{
         position: 'relative',
@@ -559,6 +650,7 @@ export const Pebble3D: React.FC<Pebble3DProps> = ({
     >
       {showThoughtEmoji && width >= 80 && emoji && (
         <span
+          aria-hidden="true"
           style={{
             position: 'absolute',
             top: 4,
@@ -571,7 +663,13 @@ export const Pebble3D: React.FC<Pebble3DProps> = ({
           {emoji}
         </span>
       )}
-      <canvas ref={canvasRef} width={width * 2} height={height * 2} style={{ width, height, display: 'block', background: 'transparent' }} />
+      <canvas
+        ref={canvasRef}
+        aria-label={`Pebble 3D gemstone mascot (${gem}, ${state})`}
+        width={width * 2}
+        height={height * 2}
+        style={{ width, height, display: 'block', background: 'transparent' }}
+      />
     </div>
   );
 };

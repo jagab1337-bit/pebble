@@ -28,7 +28,7 @@
       flex-wrap: wrap;
       align-items: center;
       justify-content: center;
-      gap: 48px;
+      gap: clamp(20px, 5vw, 48px);
     }
 
     /* Collapsed Floating Pill */
@@ -50,6 +50,7 @@
     /* Expanded Floating Card */
     .floating-card {
       width: 296px;
+      max-width: 100%;
       padding: 18px 20px 20px;
       background: #24282E;
       border: 1px solid rgba(255, 255, 255, 0.10);
@@ -154,10 +155,11 @@
     .controls {
       display: flex; flex-direction: column; align-items: center; gap: 12px;
       background: #24282E; border: 1px solid rgba(255, 255, 255, 0.09);
-      border-radius: 16px; padding: 16px 22px; max-width: 620px;
+      border-radius: 16px; padding: 16px 20px; width: 100%; max-width: 620px;
     }
     .section-label {
       font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: #828A96;
+      text-align: center; line-height: 1.45;
     }
     .row { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; }
     .chip {
@@ -169,19 +171,21 @@
     .chip.emote-btn:hover { border-color: rgba(255, 255, 255, 0.28); color: #F1F3F5; }
 
     .gem-swatch-wrap {
-      display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; gap: 5px; cursor: pointer;
+      min-width: 74px; background: none; border: none; padding: 2px 0; font: inherit;
     }
     .swatch {
+      display: block;
       width: 30px; height: 30px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.16);
-      cursor: pointer; transition: transform 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+      transition: transform 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
       position: relative;
     }
-    .swatch:hover { transform: scale(1.12); }
+    .gem-swatch-wrap:hover .swatch { transform: scale(1.12); }
     .swatch.active { border-color: #FFFFFF; transform: scale(1.16); }
     .swatch-name { font-size: 10.5px; color: #8D95A2; transition: color 150ms ease; }
     .gem-swatch-wrap.active .swatch-name { color: #F1F3F5; font-weight: 500; }
 
-    .hint { font-size: 12px; color: #8A929E; text-align: center; }
+    .hint { font-size: 12px; color: #8A929E; text-align: center; line-height: 1.4; }
   </style>
 </head>
 <body>
@@ -209,16 +213,16 @@
       <div class="card-status" id="cardStatus">Ready</div>
 
       <div class="treat-bar">
-        <button class="treat-btn" onclick="giveTreat('snack')">🍪 Snack</button>
-        <button class="treat-btn" onclick="giveTreat('coffee')">☕️ Coffee</button>
-        <button class="treat-btn" onclick="giveTreat('tea')">🍵 Tea</button>
+        <button type="button" class="treat-btn" onclick="giveTreat('snack')">🍪 Snack</button>
+        <button type="button" class="treat-btn" onclick="giveTreat('coffee')">☕️ Coffee</button>
+        <button type="button" class="treat-btn" onclick="giveTreat('tea')">🍵 Tea</button>
       </div>
 
       <div class="card-actions">
-        <button class="btn btn-deny" onclick="setState('idle')">Deny</button>
-        <button class="btn btn-allow" onclick="setState('editing')">Allow</button>
+        <button type="button" class="btn btn-deny" onclick="setState('idle')">Deny</button>
+        <button type="button" class="btn btn-allow" onclick="setState('editing')">Allow</button>
       </div>
-      <input class="card-input" id="msgInput" placeholder="Message..." />
+      <input class="card-input" id="msgInput" aria-label="Message Pebble" placeholder="Message..." />
     </div>
   </div>
 
@@ -226,11 +230,11 @@
     <div class="row" id="stateButtons"></div>
     <div class="section-label">Test Autonomous Emotes (auto-plays every ~5s when awake &amp; not drinking/napping)</div>
     <div class="row" id="emoteButtons">
-      <button class="chip emote-btn" onclick="triggerEmote('float')">🎈 Float</button>
-      <button class="chip emote-btn" onclick="triggerEmote('jump')">🦘 Jump</button>
-      <button class="chip emote-btn" onclick="triggerEmote('stretch')">🧘 Stretch</button>
-      <button class="chip emote-btn" onclick="triggerEmote('run')">🏃 Run</button>
-      <button class="chip emote-btn" onclick="triggerEmote('morph')">🫠 Crystal Morph</button>
+      <button type="button" class="chip emote-btn" onclick="triggerEmote('float')">🎈 Float</button>
+      <button type="button" class="chip emote-btn" onclick="triggerEmote('jump')">🦘 Jump</button>
+      <button type="button" class="chip emote-btn" onclick="triggerEmote('stretch')">🧘 Stretch</button>
+      <button type="button" class="chip emote-btn" onclick="triggerEmote('run')">🏃 Run</button>
+      <button type="button" class="chip emote-btn" onclick="triggerEmote('morph')">🫠 Crystal Morph</button>
     </div>
     <div class="row" id="themeSwatches" style="gap:14px; margin-top:2px;"></div>
     <div class="hint" id="idleCountdown">Switch between all 6 glowing gemstones below!</div>
@@ -731,21 +735,54 @@
       if (!gl) return null;
       const compile = (type, src) => {
         const s = gl.createShader(type);
+        if (!s) return null;
         gl.shaderSource(s, src);
         gl.compileShader(s);
+        if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+          gl.deleteShader(s);
+          return null;
+        }
         return s;
       };
+      const vs = compile(gl.VERTEX_SHADER, VS);
+      const fs = compile(gl.FRAGMENT_SHADER, FS);
+      if (!vs || !fs) {
+        if (vs) gl.deleteShader(vs);
+        if (fs) gl.deleteShader(fs);
+        return null;
+      }
       const prog = gl.createProgram();
-      gl.attachShader(prog, compile(gl.VERTEX_SHADER, VS));
-      gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, FS));
+      if (!prog) {
+        gl.deleteShader(vs);
+        gl.deleteShader(fs);
+        return null;
+      }
+      gl.attachShader(prog, vs);
+      gl.attachShader(prog, fs);
       gl.linkProgram(prog);
+      gl.deleteShader(vs);
+      gl.deleteShader(fs);
+      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+        gl.deleteProgram(prog);
+        return null;
+      }
 
       const buf = gl.createBuffer();
       gl.bindBuffer(gl.ARRAY_BUFFER, buf);
       gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, -1,1, 1,-1, 1,1]), gl.STATIC_DRAW);
       const loc = gl.getAttribLocation(prog, 'aPos');
+      if (loc < 0) return null;
       gl.enableVertexAttribArray(loc);
       gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+
+      let contextLost = false;
+      canvas.addEventListener('webglcontextlost', (e) => {
+        e.preventDefault();
+        contextLost = true;
+      });
+      canvas.addEventListener('webglcontextrestored', () => {
+        contextLost = false;
+      });
 
       const u = {
         res: gl.getUniformLocation(prog, 'uRes'),
@@ -771,6 +808,7 @@
 
       return {
         render(t, st) {
+          if (contextLost || gl.isContextLost()) return;
           gl.viewport(0, 0, canvas.width, canvas.height);
           gl.clearColor(0, 0, 0, 0);
           gl.clear(gl.COLOR_BUFFER_BIT);
@@ -835,14 +873,14 @@
     function renderControls() {
       const icons = { idle: '', thinking: '💭 ', editing: '💻 ', approval: '✋ ', coffee: '☕️ ', tea: '🍵 ', snack: '🍪 ', sleeping: '💤 ' };
       document.getElementById('stateButtons').innerHTML = Object.entries(STATES).map(([k, s]) =>
-        `<button class="chip ${k === activeState ? 'active' : ''}" onclick="setState('${k}')">${icons[k]}${s.label}</button>`
+        `<button type="button" class="chip ${k === activeState ? 'active' : ''}" aria-pressed="${k === activeState}" onclick="setState('${k}')">${icons[k]}${s.label}</button>`
       ).join('');
 
       document.getElementById('themeSwatches').innerHTML = Object.entries(THEMES).map(([k, th]) =>
-        `<div class="gem-swatch-wrap ${k === activeTheme ? 'active' : ''}" onclick="setTheme('${k}')">
-          <button class="swatch ${k === activeTheme ? 'active' : ''}" style="background:${th.swatchCss}; box-shadow:${k === activeTheme ? th.swatchGlow : 'none'}" title="${th.name}"></button>
+        `<button type="button" class="gem-swatch-wrap ${k === activeTheme ? 'active' : ''}" aria-pressed="${k === activeTheme}" aria-label="${th.name}" onclick="setTheme('${k}')">
+          <span class="swatch ${k === activeTheme ? 'active' : ''}" style="background:${th.swatchCss}; box-shadow:${k === activeTheme ? th.swatchGlow : 'none'}" aria-hidden="true"></span>
           <span class="swatch-name">${th.name}</span>
-        </div>`
+        </button>`
       ).join('');
     }
 
@@ -879,6 +917,7 @@
     }
 
     function setState(next) {
+      clearTimeout(treatTimer);
       activeState = next;
       if (!STATES[next].allowEmotes) activeEmote = null;
       if (next === 'snack') snackStart = performance.now();
@@ -896,6 +935,10 @@
 
       clearTimeout(idleTimer);
       const hint = document.getElementById('idleCountdown');
+      if (!cardRenderer && !pillRenderer) {
+        hint.textContent = 'WebGL2 is unavailable in this browser — enable hardware acceleration to render Pebble 3D.';
+        return;
+      }
       if (next === 'idle') {
         hint.textContent = 'Click any gemstone below — Pebble also plays random tricks, then naps or grabs tea!';
         idleTimer = setTimeout(() => {
@@ -938,13 +981,16 @@
     setState('idle');
 
     const start = performance.now();
+    let lastNow = start;
     let nextBlink = start + 2800;
+    const damp = (alpha, dt) => 1 - Math.pow(1 - alpha, Math.min(dt, 0.1) * 60);
 
     function loop(now) {
+      const dt = Math.max(0.001, (now - lastNow) / 1000);
+      lastNow = now;
       const t = (now - start) / 1000;
       const tgt = STATES[activeState];
       const th = THEMES[activeTheme];
-      const e = 0.085;
 
       if (tgt.allowEmotes && !activeEmote && now >= nextAutoEmote) {
         const pick = EMOTE_LIST[Math.floor(Math.random() * EMOTE_LIST.length)];
@@ -954,7 +1000,7 @@
       let emoteSquash = 0, emoteTilt = 0, tgtLiftY = 0, tgtRun = 0, tgtMorph = 0;
       if (activeEmote && tgt.allowEmotes) {
         const dur = EMOTE_DUR[activeEmote];
-        const p = (now - emoteStart) / (dur * 1000);
+        const p = Math.max(0, (now - emoteStart) / (dur * 1000));
         if (p >= 1.0) {
           activeEmote = null;
         } else if (activeEmote === 'float') {
@@ -970,7 +1016,7 @@
             emoteSquash = 0.16 * Math.sin(jp * Math.PI);
           } else emoteSquash = -0.15 * Math.sin(((p - 0.78) / 0.22) * Math.PI);
         } else if (activeEmote === 'stretch') {
-          emoteSquash = 0.30 * Math.pow(Math.sin(p * Math.PI), 0.75);
+          emoteSquash = 0.30 * Math.pow(Math.max(0, Math.sin(p * Math.PI)), 0.75);
           emoteTilt = Math.sin(p * Math.PI * 2.0) * 0.08;
         } else if (activeEmote === 'run') {
           tgtRun = Math.sin(p * Math.PI);
@@ -980,21 +1026,28 @@
         }
       }
 
+      const dColor = damp(0.1, dt);
+      const dSquash = damp(0.14, dt);
+      const dTilt = damp(0.12, dt);
+      const dLift = damp(0.18, dt);
+      const dRun = damp(0.16, dt);
+      const dBase = damp(0.085, dt);
+
       for (let i = 0; i < 3; i++) {
-        cur.body[i]    += (th.body[i]    - cur.body[i])    * 0.1;
-        cur.glow[i]    += (th.glow[i]    - cur.glow[i])    * 0.1;
-        cur.caustic[i] += (th.caustic[i] - cur.caustic[i]) * 0.1;
-        cur.eye[i]     += (th.eye[i]     - cur.eye[i])     * 0.1;
+        cur.body[i]    += (th.body[i]    - cur.body[i])    * dColor;
+        cur.glow[i]    += (th.glow[i]    - cur.glow[i])    * dColor;
+        cur.caustic[i] += (th.caustic[i] - cur.caustic[i]) * dColor;
+        cur.eye[i]     += (th.eye[i]     - cur.eye[i])     * dColor;
       }
-      cur.clarity  += (th.clarity  - cur.clarity)  * 0.1;
-      cur.opalFire += (th.opalFire - cur.opalFire) * 0.1;
-      cur.squash   += ((tgt.squash + emoteSquash) - cur.squash) * 0.14;
-      cur.tilt     += ((tgt.tilt + emoteTilt) - cur.tilt) * 0.12;
-      cur.liftY    += (tgtLiftY - cur.liftY) * 0.18;
-      cur.runAmt   += (tgtRun   - cur.runAmt) * 0.16;
-      cur.morphAmt += (tgtMorph - cur.morphAmt) * 0.12;
-      cur.wobble   += (tgt.wobble - cur.wobble) * e;
-      cur.speed    += (tgt.speed  - cur.speed)  * e;
+      cur.clarity  += (th.clarity  - cur.clarity)  * dColor;
+      cur.opalFire += (th.opalFire - cur.opalFire) * dColor;
+      cur.squash   += ((tgt.squash + emoteSquash) - cur.squash) * dSquash;
+      cur.tilt     += ((tgt.tilt + emoteTilt) - cur.tilt) * dTilt;
+      cur.liftY    += (tgtLiftY - cur.liftY) * dLift;
+      cur.runAmt   += (tgtRun   - cur.runAmt) * dRun;
+      cur.morphAmt += (tgtMorph - cur.morphAmt) * dTilt;
+      cur.wobble   += (tgt.wobble - cur.wobble) * dBase;
+      cur.speed    += (tgt.speed  - cur.speed)  * dBase;
       cur.eyeMode  = tgt.eyeMode;
       cur.propMode = tgt.prop;
 
